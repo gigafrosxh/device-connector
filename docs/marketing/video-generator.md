@@ -66,6 +66,42 @@ More original concepts welcome.
 Each video: hook within 1.5 s, instantly clear benefit, visual demo, short CTA,
 per-platform caption, hashtags, cover.
 
+## Open source and community
+Videos also communicate that the project is open source and welcomes contributors.
+
+Target groups: Windows and Mac users, CS students, Rust developers, open-source
+developers, programming beginners, tech enthusiasts.
+
+Mix per batch: 50 % product demos, 25 % development/technical insights,
+25 % community, bug fixes and contributing.
+
+Example hooks:
+- "I built a free app that connects Windows and macOS."
+- "Found a bug? Fork it. Fix it. Ship it."
+- "Your first open-source contribution could start here."
+- "Can you fix this bug?"
+- "Help me build the ultimate Windows and Mac experience."
+- "Looking for a Rust project to contribute to?"
+- "This project is open source. Make it better."
+
+### Contributor video (about 20 s)
+| Time | Content |
+|---|---|
+| 0–3 s | Eye-catching product demo |
+| 3–6 s | A real, non-critical open issue (from `docs/community-tasks.md`) |
+| 6–9 s | Animated repository page and fork button |
+| 9–12 s | Code editor showing a possible improvement |
+| 12–16 s | Pull request flow explained visually |
+| 16–20 s | Call to action with the GitHub address: "Fork it. Improve it. Open a PR." |
+
+Use only issues that really exist and are still open. Label simulated flows
+as demonstrations. Never invent successful contributions or contributors.
+
+## Public content
+Videos, captions, thumbnails and descriptions talk only about the product, its
+benefits, transparency and real ways to contribute. No personal information
+about the maintainer.
+
 ## Honesty rules
 - Only promote features that exist and were verified on real hardware.
 - Label simulated product demos as simulated.

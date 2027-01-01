@@ -2,6 +2,8 @@
 
 Ein Windows-PC und ein Mac fühlen sich an wie ein Rechner mit zwei Bildschirmen: Die Maus wandert am Bildschirmrand hinüber, die Tastatur kommt mit, die Zwischenablage ist auf beiden Geräten gleich, und Dateien lassen sich über den Rand ziehen.
 
+> **English:** Device Connector lets a Windows PC and a Mac share one mouse, keyboard and clipboard, and move files between them. Open source (MIT), written in Rust. Build and contribution guide in English: [CONTRIBUTING.md](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Community tasks](docs/community-tasks.md).
+
 > **Status: Alpha (v0.1.0-alpha.12).** Läuft unter Windows 11 und macOS 11+ (Apple Silicon und Intel). Bitte Fehler als Issue melden.
 
 ## Was geht und was nicht
@@ -200,6 +202,10 @@ docs/hardware-testplan.md  Prüfliste für echte Windows-↔-macOS-Tests vor ein
 ```
 
 Beide Rechner sind gleichberechtigt; welcher die Verbindung „aufbaut“, wird beim Verbinden ausgelost.
+
+## Mitmachen
+
+Fehler melden, Verbesserungen vorschlagen oder selbst beheben: siehe [CONTRIBUTING.md](CONTRIBUTING.md) und [docs/community-tasks.md](docs/community-tasks.md).
 
 ## Lizenz
 

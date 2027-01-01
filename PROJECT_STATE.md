@@ -31,6 +31,8 @@ anderen Rechner.
 - #67 ruckelnde Maus auf dem zweiten Gerät (ohne Details, Repro nötig).
 
 ## Zuletzt erledigt
+- 2027-01-01: CONTRIBUTING.md (englisch), Issue-/PR-Vorlagen, docs/community-tasks.md,
+  englischer Kurzhinweis im README, Community-Teil der Video-Anforderungen.
 - 2027-01-01: PRs #70, #69, #71, #72 gemergt (Ton-Start am Mac, NetFS-Einbinden,
   Fehler 10013, P0 #45–#48 Laufwerke).
 - 2027-01-01: #57 Laufwerksfreigabe standardmäßig aus, nur nach Bestätigung;

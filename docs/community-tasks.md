@@ -1,0 +1,32 @@
+# Community tasks
+
+Tasks that are well suited for external contributors. Critical bugs, security
+problems and anything that can lose data are fixed by the maintainer and are
+not listed here.
+
+Difficulty: **easy** (a few hours, one file), **medium** (a day, a few files),
+**hard** (several days or needs both operating systems).
+
+## Open issues
+
+| Issue | Area | Difficulty | Needs hardware? |
+|---|---|---|---|
+| [#63](https://github.com/gigafrosxh/device-connector/issues/63) Report unreadable directory entries instead of hiding them | `dc-core/remotefs.rs` | easy | no |
+| [#52](https://github.com/gigafrosxh/device-connector/issues/52) Return honest PROPPATCH statuses | `drives/dav.rs` | easy | no |
+| [#62](https://github.com/gigafrosxh/device-connector/issues/62) Reserve WebDAV connection slots atomically | `drives/dav.rs` | easy–medium | no |
+| [#61](https://github.com/gigafrosxh/device-connector/issues/61) Graceful shutdown for the local WebDAV server | `drives/` | medium | no |
+| [#64](https://github.com/gigafrosxh/device-connector/issues/64) Keep timestamps/permissions on cross-volume move/copy | `dc-core/remotefs.rs` | medium | partly |
+| [#43](https://github.com/gigafrosxh/device-connector/issues/43) Start at login on macOS (menu toggle) | `platform/macos.rs`, `ui.rs` | medium | Mac |
+| [#67](https://github.com/gigafrosxh/device-connector/issues/67) Mouse stutters on the second computer: reproduce and narrow down | `dc-core/engine`, `platform/` | hard | Windows + Mac |
+
+Each issue describes the problem and proposed fix. Comment before you start.
+
+## Areas without an issue yet
+These are real gaps; issues will be opened for them:
+- **English user interface.** Menus and messages are German only.
+- **English README.** The README is German; `CONTRIBUTING.md` is English.
+- **More tests** for the WebDAV server (`drives/dav.rs`) and the two-peer simulation.
+
+## How a contribution flows
+Fork → branch → change + test → pull request → review → merge.
+See [CONTRIBUTING.md](../CONTRIBUTING.md).
