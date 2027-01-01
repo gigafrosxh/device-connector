@@ -18,6 +18,8 @@ use crate::config::{Config, TransportChoice};
 use crate::platform;
 use crate::service::{self, LinkState, ServiceHandle, Status, UiCommand};
 
+const SHARE_DRIVES_WARNING: &str = "Alle Laufwerke dieses Rechners für den gekoppelten Rechner freigeben?\n\nDer andere Rechner kann dann hier Dateien lesen, ändern und löschen. Nur einschalten, wenn du dem anderen Rechner und allen, die ihn benutzen, vertraust. Ausschalten jederzeit im Menü → Laufwerke.";
+
 const HELP_URL: &str = "https://github.com/gigafrosxh/device-connector#readme";
 
 #[derive(Debug)]
@@ -529,8 +531,14 @@ fn on_menu(
     } else if id == it.peer_drives.id() {
         svc.command(UiCommand::OpenPeerDrives);
     } else if id == it.share_drives.id() {
-        cfg.share_drives = it.share_drives.is_checked();
-        svc.command(UiCommand::SetShareDrives(cfg.share_drives));
+        let mut on = it.share_drives.is_checked();
+        // Einschalten nur nach ausdrücklicher Zustimmung (#57).
+        if on && !platform::confirm("Device Connector", SHARE_DRIVES_WARNING, "Freigeben") {
+            on = false;
+            it.share_drives.set_checked(false);
+        }
+        cfg.set_share_drives(on);
+        svc.command(UiCommand::SetShareDrives(on));
     } else if id == it.mount_drives.id() {
         cfg.mount_peer_drives = it.mount_drives.is_checked();
         svc.command(UiCommand::SetMountPeerDrives(cfg.mount_peer_drives));

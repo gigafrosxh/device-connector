@@ -2,7 +2,7 @@
 
 Ein Windows-PC und ein Mac fühlen sich an wie ein Rechner mit zwei Bildschirmen: Die Maus wandert am Bildschirmrand hinüber, die Tastatur kommt mit, die Zwischenablage ist auf beiden Geräten gleich, und Dateien lassen sich über den Rand ziehen.
 
-> **Status: Alpha (v0.1.0-alpha.11).** Läuft unter Windows 11 und macOS 11+ (Apple Silicon und Intel). Bitte Fehler als Issue melden.
+> **Status: Alpha (v0.1.0-alpha.12).** Läuft unter Windows 11 und macOS 11+ (Apple Silicon und Intel). Bitte Fehler als Issue melden.
 
 ## Was geht und was nicht
 
@@ -107,7 +107,7 @@ Neuere macOS-Versionen bieten den seriellen Bluetooth-Port nicht für jedes Ger�
 | Dateien übertragen | Im Explorer/Finder Dateien greifen und mit gedrückter Taste über den Rand ziehen. Sobald sie drüben angekommen sind, hängen sie am Zeiger: über dem Zielordner loslassen. Wer früher loslässt oder daneben fallen lässt, findet sie in `Downloads/DeviceConnector`. Fortschritt steht im Menü. Alternativ: „Dateien senden …“ im Menü. |
 | Fenster übergeben | Im Browser oder Dokument **Strg+Alt+H** (Mac: Ctrl+Option+H) drücken. Drüben fragt die App vor dem Öffnen nach, außer „Übergaben ohne Rückfrage öffnen“ ist im Menü an |
 | Bildschirme anordnen | Menü → „Bildschirme anordnen …“ öffnet im Browser eine Ansicht wie in den Systemeinstellungen. Den grünen Bildschirm des anderen Rechners an die Seite und Höhe ziehen, an der er wirklich steht, dann „Übernehmen“. Beide Rechner übernehmen die Anordnung |
-| Laufwerke des anderen Rechners | Nach dem Verbinden erscheinen sie von selbst: am Mac im Finder unter „Orte“ (Name des PCs, darin z. B. „Windows (C)“ und der USB-Stick), am PC im Explorer als eigener Laufwerksbuchstabe (Name des Macs, darin „Macintosh HD“ und externe Platten). Menü → „Laufwerke des anderen Rechners öffnen“ öffnet sie direkt; klappt das Einbinden nicht, erscheint eine Ordnerliste im Browser. Unter „Laufwerke“ lässt sich die eigene Freigabe und das Einbinden abschalten |
+| Laufwerke des anderen Rechners | Der andere Rechner muss seine Laufwerke erst freigeben: dort Menü → „Laufwerke“ → „Meine Laufwerke … freigeben“ und bestätigen (standardmäßig aus). Dann erscheinen sie nach dem Verbinden von selbst: am Mac im Finder unter „Orte“ (Name des PCs, darin z. B. „Windows (C)“ und der USB-Stick), am PC im Explorer als eigener Laufwerksbuchstabe (Name des Macs, darin „Macintosh HD“ und externe Platten). Menü → „Laufwerke des anderen Rechners öffnen“ öffnet sie direkt; klappt das Einbinden nicht, erscheint eine Ordnerliste im Browser. Unter „Laufwerke“ lässt sich die eigene Freigabe und das Einbinden ein- und ausschalten |
 | Ton vom anderen Rechner hören | Am Rechner, an dem der Ton herauskommen soll: Menü → „Ton vom anderen Rechner“ → „Hier abspielen“. Darunter das Ausgabegerät wählen: „Standard-Ausgabegerät“ folgt dem Gerät, das das System gerade nutzt (z. B. eingesteckte Kopfhörer), oder ein festes Gerät. „Ausgabegeräte neu suchen“ holt neu angeschlossene Geräte in die Liste. Der andere Rechner schickt dann seinen gesamten Systemton |
 | Unterschiedliche Bildschirmhöhen | Menü → „Bildschirmhöhe abgleichen“: ganze Höhe auf ganze Höhe (Standard) oder Pixel 1:1 mit Ober-, Unterkanten oder Mitten bündig. Beide Rechner übernehmen die Einstellung |
 
@@ -118,6 +118,8 @@ Neuere macOS-Versionen bieten den seriellen Bluetooth-Port nicht für jedes Ger�
 Tasten, die drüben nicht nachgebildet werden können, werden nicht still verschluckt: das Menü zeigt kurz, welche Taste es war.
 
 **Hängt der Mauswechsel?** Menü → „Diagnose: Mauswechsel aufzeichnen“ auf *beiden* Rechnern einschalten, den Fehler auslösen und die Datei `handoff-trace.log` (neben dem Log) an das Issue hängen. Sie enthält nur Zeitpunkte, Zustände und Koordinaten, keine Tasten oder Inhalte.
+
+**„Fehler 10013“ / „Verbindung blockiert“ (Windows):** Windows lässt die Verbindung nicht zu. Beim Verbinden ist es fast immer ein VPN (trennen oder „Zugriff aufs lokale Netz erlauben“), ein Virenschutz mit eigener Firewall oder eine Firewall-Regel, die ausgehende Verbindungen von Device Connector sperrt: Device Connector dort freigeben. Beim Warten ist Port 47812 meist von Hyper-V, WSL oder Docker reserviert (`netsh int ipv4 show excludedportrange protocol=tcp`); die App weicht dann selbst auf 47820, 47830 oder 47840 aus, der andere Rechner findet den Port automatisch, solange in der Adresse kein Port steht.
 
 Probleme? Das Log liegt unter `%APPDATA%\DeviceConnector\config\device-connector.log` (Windows) bzw. `~/Library/Application Support/DeviceConnector/device-connector.log` (Mac). Mit der Umgebungsvariable `DC_DEBUG=1` wird es ausführlicher.
 
@@ -137,8 +139,8 @@ cargo run -p device-connector   # Debug-Start mit Log in der Konsole
 ```powershell
 cargo build --release -p device-connector
 # Installer (Inno Setup 6 installiert):
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.0-alpha.11 packaging\windows\DeviceConnector.iss
-# → dist\DeviceConnector-0.1.0-alpha.11-windows-x64-setup.exe
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.0-alpha.12 packaging\windows\DeviceConnector.iss
+# → dist\DeviceConnector-0.1.0-alpha.12-windows-x64-setup.exe
 ```
 
 **macOS** (Xcode-Befehlszeilentools):
@@ -161,7 +163,7 @@ Versionen folgen [SemVer](https://semver.org/lang/de/): `MAJOR.MINOR.PATCH`, vor
 | `v0.1.0` | Stabil |
 | `v0.1.1` | Nur Fehlerbehebungen |
 
-Ablauf: Version in `Cargo.toml` (`[workspace.package]`) und `CHANGELOG.md` anpassen, mergen, dann `git tag v0.1.0-alpha.11 && git push origin v0.1.0-alpha.11`. Der Workflow `release.yml` prüft, dass Tag und `Cargo.toml` übereinstimmen, baut Installer für Windows und macOS und legt das GitHub-Release an (mit Bindestrich als Pre-release).
+Ablauf: Version in `Cargo.toml` (`[workspace.package]`) und `CHANGELOG.md` anpassen, mergen, dann `git tag v0.1.0-alpha.12 && git push origin v0.1.0-alpha.12`. Der Workflow `release.yml` prüft, dass Tag und `Cargo.toml` übereinstimmen, baut Installer für Windows und macOS und legt das GitHub-Release an (mit Bindestrich als Pre-release).
 
 Geplant: v0.2 Dateien (fertig), v0.3 Fenster-Übergabe (fertig), v0.4 Kabel und natives Bluetooth-RFCOMM.
 
