@@ -4,6 +4,18 @@ Ein Windows-PC und ein Mac fühlen sich an wie ein Rechner mit zwei Bildschirmen
 
 > **English:** Device Connector lets a Windows PC and a Mac share one mouse, keyboard and clipboard, and move files between them. Open source (MIT), written in Rust. Build and contribution guide in English: [CONTRIBUTING.md](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Community tasks](docs/community-tasks.md).
 
+## Want to contribute?
+
+Device Connector is open source and welcomes contributions of any size.
+
+- [Good first issues](https://github.com/gigafrosxh/device-connector/labels/good%20first%20issue): small, well-described starting points
+- [Help wanted](https://github.com/gigafrosxh/device-connector/labels/help%20wanted): bigger tasks
+- [Bug reports](https://github.com/gigafrosxh/device-connector/issues?q=is%3Aissue+is%3Aopen+label%3Abug) · [report a bug](https://github.com/gigafrosxh/device-connector/issues/new/choose)
+- [Contribution guide](CONTRIBUTING.md) (build, test, conventions)
+- [Community tasks](docs/community-tasks.md) (overview with difficulty)
+
+**Fork → create a branch → fix the bug → test (`cargo test --all`) → open a pull request**
+
 > **Status: Alpha (v0.1.0-alpha.12).** Läuft unter Windows 11 und macOS 11+ (Apple Silicon und Intel). Bitte Fehler als Issue melden.
 
 ## Was geht und was nicht
