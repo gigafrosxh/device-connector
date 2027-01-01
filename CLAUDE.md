@@ -6,6 +6,8 @@ zwischen Windows 11 und macOS teilen. Lizenz MIT.
 ## Zuerst lesen
 - `PROJECT_STATE.md`: aktueller Stand, nächste Aufgaben, offene Hardwaretests.
 - `ROADMAP.md` nur bei Planungsfragen laden (spart Kontext).
+- `docs/marketing/video-generator.md` nur für Werbevideos laden; erst in der
+  Marketingphase oder auf den Auftrag „Videopaket erstellen“ hin.
 - Sonst nur die Dateien lesen, die die Aufgabe betrifft (gezielt mit grep/git diff).
 
 ## Arbeitsweise (ressourcensparend)

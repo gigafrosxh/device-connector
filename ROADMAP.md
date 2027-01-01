@@ -38,6 +38,8 @@ reduce the stability of these four.
 ## 0.5.0-beta – first public beta
 - English-first documentation, contributor guide, issue templates.
 - Project website on GitHub Pages.
+- Programmatically generated short promo videos (`tools/social/`, details in
+  `docs/marketing/video-generator.md`).
 
 ## 0.6.0-beta – community feedback
 - Improvements based on user reports and external contributions.

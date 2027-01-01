@@ -54,6 +54,10 @@ anderen Rechner.
 - Verknüpfungen: erlaubt, solange das Ziel im Laufwerk liegt; beim Kopieren
   als Verknüpfung nachgebildet (Windows: abgelehnt, braucht Sonderrechte).
 
+## Später (Marketingphase)
+- Videogenerator in `tools/social/`, Anforderungen in
+  `docs/marketing/video-generator.md`. Start erst auf „Videopaket erstellen“.
+
 ## Backlog (aufwendig, nicht kritisch)
 - TOCTOU bei remotefs vollständig schließen (handle-relative, no-follow
   Zugriffe: openat/O_NOFOLLOW bzw. FILE_FLAG_OPEN_REPARSE_POINT).
