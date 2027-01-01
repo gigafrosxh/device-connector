@@ -2,7 +2,7 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [0.1.0-alpha.12] – unveröffentlicht
 
 Gleiches Protokoll wie alpha.9 (v4).
 
@@ -11,10 +11,21 @@ Gleiches Protokoll wie alpha.9 (v4).
 - Beim Kopieren von Ordnern werden darin enthaltene Verknüpfungen nicht mehr verfolgt, sondern als Verknüpfung nachgebildet; unter Windows wird das Kopieren dann abgelehnt (#48).
 
 ### Behoben
+- macOS: Die Laufwerke des PCs ließen sich nicht einbinden („Einbinden fehlgeschlagen (NetFS -6600)“). NetFS lehnt Einbindungen von 127.0.0.1 ab, solange man es nicht ausdrücklich erlaubt (`AllowLoopback`); es kam nur eine OPTIONS-Anfrage an (#44). NetFS meldet sich jetzt als Gast an. Klappt es trotzdem nicht, bindet die App die Laufwerke direkt mit `mount_webdav` ein, unter `~/Library/Application Support/…/Laufwerke/<Name>`.
+- Windows „Fehler 10013“ (Zugriff auf Socket unzulässig): Beim Verbinden steht jetzt eine verständliche Meldung im Menü (Firewall, Virenschutz oder VPN sperrt das Heimnetz). Kann der wartende Rechner Port 47812 nicht öffnen (von Hyper-V/WSL/Docker reserviert oder belegt), weicht er auf 47820, 47830 oder 47840 aus; wer ohne Port verbindet, probiert diese Ports automatisch mit.
 - Hochladen über das Netzlaufwerk schreibt erst in eine Zwischendatei und ersetzt die Zieldatei erst nach dem letzten Block. Ein abgebrochener Upload lässt die alte Datei unverändert (#46).
 - Verschieben/Kopieren mit Überschreiben löscht das alte Ziel nicht mehr vorab. Scheitert der Vorgang, bleibt es erhalten (#47).
 
-## [0.1.0-alpha.10] – unveröffentlicht
+## [0.1.0-alpha.11] – unveröffentlicht
+
+Gleiches Protokoll wie alpha.9 (v4).
+
+### Behoben
+- Ton vom Mac (#40): Die App wird jetzt mit der Berechtigung für Toneingang (`com.apple.security.device.audio-input`) signiert. Ohne sie ließ die Hardened Runtime die Aufnahme des Systemtons nicht zu: coreaudiod wartete ewig, macOS zeigte keine Rückfrage.
+- Ton vom anderen Rechner (#40): Das Öffnen der Tonaufnahme bzw. des Ausgabegeräts konnte am Mac hängen bleiben (z. B. während macOS auf die Freigabe „Systemaudioaufnahme“ wartet). Dann reagierte die App nicht mehr auf den anderen Rechner: kein Ton, keine Laufwerke, die Gegenstelle wirkte eingefroren. Aufnahme und Ausgabe starten jetzt im Hintergrund, mit Zeitlimit und Hinweis im Menü; Maus, Tastatur und Laufwerke laufen weiter.
+- Das Protokoll nennt jeden Schritt beim Start von Tonaufnahme und -wiedergabe (Gerät, Format, erste Daten, erster gesendeter bzw. empfangener Block), damit sich ein Fehler eingrenzen lässt.
+
+## [0.1.0-alpha.10] – 2026-11-07
 
 Gleiches Protokoll wie alpha.9 (v4).
 
