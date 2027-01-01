@@ -281,7 +281,9 @@ impl Service {
             mode: Mode::Local,
             peer_side: cfg.peer_side,
             align: cfg.screen_align,
-            note: None,
+            note: cfg.drives_reset_notice.then(|| {
+                "Laufwerksfreigabe aus Sicherheitsgründen ausgeschaltet. Einschalten: Menü → Laufwerke".into()
+            }),
             input_ok: input.is_some(),
         };
         let drives = {

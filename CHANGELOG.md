@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Sicherheit
+- Laufwerksfreigabe ist standardmäßig aus (#57). Einschalten über Menü → Laufwerke fragt ausdrücklich nach Zustimmung. War die Freigabe nur durch den alten Standard an (Einstellungen von vor dieser Version), wird sie beim ersten Start ausgeschaltet und die App weist einmal darauf hin. Das Einbinden der Laufwerke des anderen Rechners bleibt an.
+- Die Einstellungsdatei mit dem Kopplungscode ist unter macOS nur noch für den eigenen Benutzer lesbar (0600); ältere Dateien werden beim Start angepasst (#56). Unter Windows liegt sie in `%APPDATA%`, das schon nur für den eigenen Benutzer, SYSTEM und Administratoren zugänglich ist.
+
 ## [0.1.0-alpha.11] – unveröffentlicht
 
 Gleiches Protokoll wie alpha.9 (v4).

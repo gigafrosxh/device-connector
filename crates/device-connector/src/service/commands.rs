@@ -115,7 +115,7 @@ impl Service {
                 }
             }
             UiCommand::SetShareDrives(on) => {
-                self.cfg.share_drives = on;
+                self.cfg.set_share_drives(on);
                 self.save_config();
                 self.drives.set_share(on);
             }

@@ -40,8 +40,17 @@ pub struct Config {
     pub trace_handoff: bool,
     /// Höhenabgleich der Bildschirme (#4).
     pub screen_align: Align,
-    /// Eigene Laufwerke für den anderen Rechner freigeben.
+    /// Eigene Laufwerke für den anderen Rechner freigeben. Standard aus;
+    /// gilt nur zusammen mit `drives_consent` (#57).
     pub share_drives: bool,
+    /// Die Freigabe wurde im Bestätigungsdialog ausdrücklich erlaubt. Fehlt
+    /// das (Einstellungen von vor 0.1.0-alpha.12, als die Freigabe von selbst
+    /// an war), wird die Freigabe beim Laden ausgeschaltet.
+    pub drives_consent: bool,
+    /// Nur zur Laufzeit: Die Freigabe wurde gerade deshalb ausgeschaltet,
+    /// einmal Bescheid geben.
+    #[serde(skip)]
+    pub drives_reset_notice: bool,
     /// Laufwerke des anderen Rechners beim Verbinden einbinden
     /// (Finder-Seitenleiste bzw. Laufwerksbuchstabe im Explorer).
     pub mount_peer_drives: bool,
@@ -69,7 +78,9 @@ impl Default for Config {
             auto_open_from_peer: false,
             trace_handoff: false,
             screen_align: Align::Stretch,
-            share_drives: true,
+            share_drives: false,
+            drives_consent: false,
+            drives_reset_notice: false,
             mount_peer_drives: true,
             play_peer_audio: false,
             audio_output: None,
@@ -110,9 +121,24 @@ impl Config {
         match fs::read_to_string(path) {
             Ok(s) => match serde_json::from_str::<Config>(&s) {
                 Ok(mut c) => {
+                    let mut changed = false;
                     if !pairing::is_valid(&c.pairing_code) {
                         c.pairing_code = pairing::generate();
+                        changed = true;
+                    }
+                    if c.share_drives && !c.drives_consent {
+                        log::warn!(
+                            "Laufwerksfreigabe ohne ausdrückliche Zustimmung: ausgeschaltet"
+                        );
+                        c.share_drives = false;
+                        c.drives_reset_notice = true;
+                        changed = true;
+                    }
+                    if changed {
                         let _ = c.save_to(path);
+                    } else {
+                        // Ältere Dateien ohne eingeschränkte Rechte nachziehen (#56).
+                        let _ = restrict(path);
                     }
                     c
                 }
@@ -158,7 +184,7 @@ impl Config {
             std::process::id()
         ));
         let res = (|| {
-            let mut f = fs::File::create(&tmp)?;
+            let mut f = create_private(&tmp)?;
             f.write_all(text.as_bytes())?;
             f.sync_all()?;
             drop(f);
@@ -171,6 +197,14 @@ impl Config {
         res
     }
 
+    /// Freigabe einschalten nur mit Zustimmung, ausschalten jederzeit.
+    pub fn set_share_drives(&mut self, on: bool) {
+        self.share_drives = on;
+        if on {
+            self.drives_consent = true;
+        }
+    }
+
     pub fn receive_dir(&self) -> PathBuf {
         self.receive_dir.clone().unwrap_or_else(|| {
             directories::UserDirs::new()
@@ -179,6 +213,40 @@ impl Config {
                 .join("DeviceConnector")
         })
     }
+}
+
+/// Die Datei enthält den Kopplungscode, aus dem der Schlüssel der
+/// Verbindung entsteht (#56). macOS: nur für den eigenen Benutzer lesbar
+/// (0600). Windows: liegt in `%APPDATA%`, dessen Rechte schon nur den
+/// eigenen Benutzer (sowie SYSTEM und Administratoren) zulassen.
+#[cfg(unix)]
+fn create_private(path: &Path) -> io::Result<fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(path)
+}
+
+#[cfg(not(unix))]
+fn create_private(path: &Path) -> io::Result<fs::File> {
+    fs::File::create(path)
+}
+
+#[cfg(unix)]
+fn restrict(path: &Path) -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    if fs::metadata(path)?.permissions().mode() & 0o077 != 0 {
+        fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
+    }
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn restrict(_path: &Path) -> io::Result<()> {
+    Ok(())
 }
 
 #[cfg(test)]
@@ -200,7 +268,49 @@ mod tests {
         assert_eq!(partial.peer_side, Side::Left);
         assert!(partial.share_clipboard);
         assert!(!partial.auto_open_from_peer);
-        assert!(partial.share_drives && partial.mount_peer_drives);
+        assert!(!partial.share_drives && partial.mount_peer_drives);
+    }
+
+    #[test]
+    fn drive_sharing_is_off_by_default_and_needs_consent() {
+        // #57: Neue Installation teilt nichts.
+        assert!(!Config::default().share_drives);
+        let d = tmpdir("consent");
+        let path = d.join("config.json");
+        // Einstellungen einer älteren Version: Freigabe an, ohne Zustimmung.
+        fs::write(&path, r#"{"share_drives":true,"mount_peer_drives":true}"#).unwrap();
+        let c = Config::load_from(&path);
+        assert!(!c.share_drives && c.drives_reset_notice);
+        // Die Änderung ist gespeichert, der Hinweis kommt nur einmal.
+        let c = Config::load_from(&path);
+        assert!(!c.share_drives && !c.drives_reset_notice);
+        // Ausdrücklich erlaubte Freigabe bleibt über Neustarts erhalten.
+        let mut c = c;
+        c.set_share_drives(true);
+        c.save_to(&path).unwrap();
+        let c = Config::load_from(&path);
+        assert!(c.share_drives && c.drives_consent && !c.drives_reset_notice);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn config_file_is_private() {
+        // #56: Der Kopplungscode ist nur für den eigenen Benutzer lesbar.
+        use std::os::unix::fs::PermissionsExt;
+        let d = tmpdir("perm");
+        let path = d.join("config.json");
+        Config::default().save_to(&path).unwrap();
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        // Ältere, für alle lesbare Dateien werden beim Laden eingeschränkt.
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        Config::load_from(&path);
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
     }
 
     fn tmpdir(name: &str) -> PathBuf {
