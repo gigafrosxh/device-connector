@@ -26,11 +26,13 @@ anderen Rechner.
 
 ## Bekannte kritische Probleme
 - Keine offenen P0. Restrisiko remotefs: Prüfung und Zugriff nicht atomar (TOCTOU), Backlog.
-- P1 Sicherheit: #58 Nur-Lesen/Sperrliste pro Laufwerk, #49/#50 Grenzen für
-  Dateioperationen und offene Anfragen, #53/#55 Parsergrenzen, #51/#59 Sperren.
+- P1 Sicherheit: #58 Nur-Lesen/Sperrliste pro Laufwerk, #53/#55 Parsergrenzen,
+  #51/#59 Sperren, #60 ETag.
 - #67 ruckelnde Maus auf dem zweiten Gerät (ohne Details, Repro nötig).
 
 ## Zuletzt erledigt
+- 2027-01-01: #49/#50 Grenzen für Laufwerksanfragen (Warteschlange 256, max. 2
+  schwere Operationen, Verwerfen nach Trennung; offene Anfragen max. 1024, 60 s TTL).
 - 2027-01-01: CONTRIBUTING.md (englisch), Issue-/PR-Vorlagen, docs/community-tasks.md,
   englischer Kurzhinweis im README, Community-Teil der Video-Anforderungen.
 - 2027-01-01: PRs #70, #69, #71, #72 gemergt (Ton-Start am Mac, NetFS-Einbinden,
@@ -43,8 +45,8 @@ anderen Rechner.
 
 ## Nächste drei Aufgaben
 1. Gerätetest alpha.12 (siehe unten), danach Release nach Freigabe.
-2. #49 + #50: Serverseitige Grenzen für Dateioperationen und offene Anfragen.
-3. #67 Mausruckeln: mit Trace (`trace_handoff`) am Gerät reproduzieren.
+2. #59/#60: Gleichzeitige Schreiber und ETag-Bedingungen (Datenintegrität).
+3. #53/#55: Parsergrenzen im WebDAV-Server (Request-Zeile, Range-Überlauf).
 
 ## Ausstehende Hardwaretests
 - #57: Bestätigungsdialog beim Einschalten der Freigabe (Mac und PC), Hinweis nach

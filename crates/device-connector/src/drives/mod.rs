@@ -9,8 +9,8 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -26,6 +26,16 @@ mod volumes;
 /// Bevorzugter Port des WebDAV-Servers (gleiche Adresse über Neustarts).
 pub const DAV_PORT: u16 = dc_core::transport::DEFAULT_TCP_PORT + 1;
 const SHARE_WORKERS: usize = 4;
+/// Höchstens so viele Anfragen von drüben warten auf einen freien Worker;
+/// darüber hinaus werden sie verworfen (drüben läuft dann die Wartezeit ab).
+const SHARE_QUEUE: usize = 256;
+/// Höchstens so viele lang laufende Operationen (Kopieren, Löschen,
+/// Verschieben) gleichzeitig, damit Lesen und Schreiben immer Worker finden.
+const HEAVY_OPS: usize = 2;
+/// Offene eigene Anfragen an drüben: Obergrenze und Lebensdauer. Länger als
+/// die Wartezeit in [`dav`], damit nur verwaiste Einträge entfernt werden.
+const MAX_PENDING: usize = 1024;
+const PENDING_TTL: Duration = Duration::from_secs(60);
 const VOLUME_CACHE: Duration = Duration::from_secs(3);
 
 pub type NoteFn = Arc<dyn Fn(String) + Send + Sync>;
@@ -36,7 +46,7 @@ pub type NoteFn = Arc<dyn Fn(String) + Send + Sync>;
 #[derive(Default)]
 pub struct Client {
     outbox: Mutex<Option<Arc<Outbox>>>,
-    pending: Mutex<HashMap<u32, Sender<FsResult>>>,
+    pending: Mutex<HashMap<u32, (Sender<FsResult>, Instant)>>,
     next: AtomicU32,
 }
 
@@ -47,13 +57,14 @@ fn unavailable() -> FsError {
 impl Client {
     fn set_link(&self, outbox: Option<Arc<Outbox>>) {
         *self.outbox.lock().unwrap() = outbox;
-        for (_, tx) in self.pending.lock().unwrap().drain() {
+        for (_, (tx, _)) in self.pending.lock().unwrap().drain() {
             let _ = tx.send(Err(unavailable()));
         }
     }
 
     fn deliver(&self, id: u32, result: FsResult) {
-        if let Some(tx) = self.pending.lock().unwrap().remove(&id) {
+        // Späte Antworten auf verworfene Anfragen landen nirgends.
+        if let Some((tx, _)) = self.pending.lock().unwrap().remove(&id) {
             let _ = tx.send(result);
         }
     }
@@ -67,7 +78,19 @@ impl dav::Backend for Client {
             return rx;
         };
         let id = self.next.fetch_add(1, Ordering::SeqCst);
-        self.pending.lock().unwrap().insert(id, tx);
+        {
+            let mut pending = self.pending.lock().unwrap();
+            // Verwaiste Einträge (Antwort kam nie) entfernen (#50).
+            pending.retain(|_, (_, since)| since.elapsed() < PENDING_TTL);
+            if pending.len() >= MAX_PENDING {
+                let _ = tx.send(Err(FsError::new(
+                    FsErrorKind::Unavailable,
+                    "zu viele offene Anfragen an den anderen Rechner",
+                )));
+                return rx;
+            }
+            pending.insert(id, (tx, Instant::now()));
+        }
         // Kann bei vielen Dateiblöcken kurz warten (nie im Dienst-Thread).
         outbox.push(Message::FsRequest { id, op });
         rx
@@ -133,13 +156,47 @@ fn op_paths(op: &FsOp) -> Vec<&str> {
     }
 }
 
-type Job = (Arc<Outbox>, u32, FsOp);
+/// Anfrage von drüben mit der Verbindungsgeneration, in der sie kam.
+type Job = (Arc<Outbox>, u32, FsOp, u64);
 
-fn share_worker(state: Arc<ShareState>, jobs: Arc<Mutex<Receiver<Job>>>) {
+/// Lang laufende Operation (kann ganze Ordnerbäume betreffen)?
+fn is_heavy(op: &FsOp) -> bool {
+    matches!(
+        op,
+        FsOp::Copy { .. } | FsOp::Rename { .. } | FsOp::Remove { .. }
+    )
+}
+
+fn share_worker(
+    state: Arc<ShareState>,
+    jobs: Arc<Mutex<Receiver<Job>>>,
+    generation: Arc<AtomicU64>,
+    heavy: Arc<AtomicUsize>,
+) {
     loop {
         let job = jobs.lock().unwrap().recv();
-        let Ok((outbox, id, op)) = job else { return };
-        let result = state.serve(&op);
+        let Ok((outbox, id, op, gen)) = job else {
+            return;
+        };
+        // Verbindung inzwischen getrennt: Arbeit für sie verwerfen (#49).
+        if gen != generation.load(Ordering::SeqCst) {
+            continue;
+        }
+        let result = if is_heavy(&op) {
+            if heavy.fetch_add(1, Ordering::SeqCst) >= HEAVY_OPS {
+                heavy.fetch_sub(1, Ordering::SeqCst);
+                Err(FsError::new(
+                    FsErrorKind::Unavailable,
+                    "ausgelastet: zu viele Kopier-/Löschvorgänge gleichzeitig",
+                ))
+            } else {
+                let r = state.serve(&op);
+                heavy.fetch_sub(1, Ordering::SeqCst);
+                r
+            }
+        } else {
+            state.serve(&op)
+        };
         if let Err(e) = &result {
             if !matches!(e.kind, FsErrorKind::NotFound) {
                 log::debug!("Laufwerkszugriff von drüben: {e}");
@@ -315,7 +372,8 @@ impl Mounter {
 pub struct Drives {
     client: Arc<Client>,
     share: Arc<ShareState>,
-    jobs: Sender<Job>,
+    jobs: SyncSender<Job>,
+    generation: Arc<AtomicU64>,
     mount: Sender<MountCmd>,
 }
 
@@ -327,14 +385,18 @@ impl Drives {
             cache: Mutex::new(None),
             hidden: Mutex::new(None),
         });
-        let (jobs, jobs_rx) = mpsc::channel::<Job>();
+        let (jobs, jobs_rx) = mpsc::sync_channel::<Job>(SHARE_QUEUE);
         let jobs_rx = Arc::new(Mutex::new(jobs_rx));
+        let generation = Arc::new(AtomicU64::new(0));
+        let heavy = Arc::new(AtomicUsize::new(0));
         for i in 0..SHARE_WORKERS {
             let state = state.clone();
             let jobs_rx = jobs_rx.clone();
+            let generation = generation.clone();
+            let heavy = heavy.clone();
             let _ = thread::Builder::new()
                 .name(format!("dc-share-{i}"))
-                .spawn(move || share_worker(state, jobs_rx));
+                .spawn(move || share_worker(state, jobs_rx, generation, heavy));
         }
         let dav = match dav::start(client.clone(), DAV_PORT) {
             Ok(d) => Some(d),
@@ -361,6 +423,7 @@ impl Drives {
             client,
             share: state,
             jobs,
+            generation,
             mount,
         }
     }
@@ -372,12 +435,17 @@ impl Drives {
     }
 
     pub fn disconnected(&self) {
+        self.generation.fetch_add(1, Ordering::SeqCst);
         self.client.set_link(None);
         let _ = self.mount.send(MountCmd::Disconnected);
     }
 
     pub fn on_request(&self, outbox: Arc<Outbox>, id: u32, op: FsOp) {
-        let _ = self.jobs.send((outbox, id, op));
+        let gen = self.generation.load(Ordering::SeqCst);
+        // Nie im Dienst-Thread warten: volle Warteschlange → verwerfen (#49).
+        if let Err(TrySendError::Full(_)) = self.jobs.try_send((outbox, id, op, gen)) {
+            log::warn!("Zu viele Laufwerksanfragen von drüben, Anfrage {id} verworfen");
+        }
     }
 
     pub fn on_reply(&self, id: u32, result: FsResult) {
@@ -510,5 +578,73 @@ mod tests {
         );
         s.enabled.store(true, Ordering::SeqCst);
         assert!(s.serve(&FsOp::Volumes).is_ok());
+    }
+
+    #[test]
+    fn pending_requests_are_bounded_and_expire() {
+        // #50: Verwaiste Einträge verschwinden, die Zahl offener ist begrenzt.
+        let c = Client::default();
+        let ob = Arc::new(Outbox::new());
+        c.set_link(Some(ob.clone()));
+        let old = Instant::now().checked_sub(PENDING_TTL * 2).unwrap();
+        {
+            let mut p = c.pending.lock().unwrap();
+            for id in 0..MAX_PENDING as u32 {
+                p.insert(id + 10_000, (mpsc::channel().0, old));
+            }
+        }
+        let _rx = c.submit(FsOp::Volumes);
+        assert_eq!(
+            c.pending.lock().unwrap().len(),
+            1,
+            "alte Einträge nicht entfernt"
+        );
+        // Späte Antwort auf einen entfernten Eintrag wird still verworfen.
+        c.deliver(10_000, Ok(FsData::Done));
+        {
+            let mut p = c.pending.lock().unwrap();
+            for id in 0..MAX_PENDING as u32 {
+                p.insert(id + 20_000, (mpsc::channel().0, Instant::now()));
+            }
+        }
+        let rx = c.submit(FsOp::Volumes);
+        let e = rx
+            .recv_timeout(Duration::from_secs(1))
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(e.kind, FsErrorKind::Unavailable);
+        assert!(c.pending.lock().unwrap().len() <= MAX_PENDING + 1);
+    }
+
+    #[test]
+    fn worker_drops_stale_jobs_and_limits_heavy_ops() {
+        // #49: Arbeit einer getrennten Verbindung wird verworfen, lange
+        // Operationen belegen nie alle Worker.
+        let state = Arc::new(ShareState {
+            enabled: AtomicBool::new(true),
+            cache: Mutex::new(Some((Instant::now(), Vec::new()))),
+            hidden: Mutex::new(None),
+        });
+        let ob = Arc::new(Outbox::new());
+        let (tx, rx) = mpsc::sync_channel::<Job>(8);
+        let generation = Arc::new(AtomicU64::new(1));
+        let heavy = Arc::new(AtomicUsize::new(HEAVY_OPS));
+        tx.send((ob.clone(), 1, FsOp::Volumes, 0)).unwrap();
+        tx.send((ob.clone(), 2, FsOp::Remove { path: "x/y".into() }, 1))
+            .unwrap();
+        tx.send((ob.clone(), 3, FsOp::Volumes, 1)).unwrap();
+        drop(tx);
+        share_worker(state, Arc::new(Mutex::new(rx)), generation, heavy.clone());
+        let mut replies = Vec::new();
+        while let Some(Message::FsReply { id, result }) = ob.pop(Duration::from_millis(200)) {
+            replies.push((id, result));
+        }
+        assert_eq!(replies.len(), 2, "{replies:?}");
+        assert_eq!(replies[0].0, 2);
+        let e = replies[0].1.as_ref().unwrap_err();
+        assert!(e.message.contains("ausgelastet"), "{e}");
+        assert_eq!(replies[1].0, 3);
+        assert!(replies[1].1.is_ok());
+        assert_eq!(heavy.load(Ordering::SeqCst), HEAVY_OPS);
     }
 }
