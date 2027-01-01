@@ -13,6 +13,7 @@ Gleiches Protokoll wie alpha.9 (v4).
 - Beim Kopieren von Ordnern werden darin enthaltene Verknüpfungen nicht mehr verfolgt, sondern als Verknüpfung nachgebildet; unter Windows wird das Kopieren dann abgelehnt (#48).
 
 ### Behoben
+- Laufwerke: Der lokale WebDAV-Server liest Kopfzeilen nur bis 64 KB; eine endlose Zeile belegt keinen Speicher mehr (#53). `Range: bytes=0-18446744073709551615` läuft nicht mehr über (#55).
 - Laufwerke: Bedingte Anfragen (`If-Match`, `If-None-Match`) werden bei Hochladen, Löschen, Verschieben und Kopieren geprüft. Wurde eine Datei inzwischen geändert, antwortet der Server mit 412, statt sie zu überschreiben (#60).
 - Laufwerke: Zwei gleichzeitige Uploads auf dieselbe Datei vermischen sich nicht mehr; am Ende steht vollständig einer der beiden Inhalte (#59, durch die Zwischendateien aus #46, jetzt mit Test abgesichert).
 - Laufwerke: Anfragen vom anderen Rechner warten in einer begrenzten Warteschlange; höchstens zwei Kopier-, Verschiebe- oder Löschvorgänge laufen gleichzeitig, damit Lesen und Schreiben nicht blockiert werden. Nach einer Trennung wird liegengebliebene Arbeit verworfen (#49).

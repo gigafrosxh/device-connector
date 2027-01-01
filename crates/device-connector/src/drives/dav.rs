@@ -181,6 +181,20 @@ impl Request {
     }
 }
 
+/// Eine Kopfzeile lesen, nie mehr als `limit` Bytes (#53): Eine Zeile ohne
+/// Zeilenende wächst sonst unbegrenzt im Speicher.
+fn read_bounded_line(
+    r: &mut BufReader<TcpStream>,
+    line: &mut String,
+    limit: usize,
+) -> io::Result<usize> {
+    let n = r.by_ref().take(limit as u64 + 1).read_line(line)?;
+    if n > limit {
+        return Err(io::Error::other("Kopf zu groß"));
+    }
+    Ok(n)
+}
+
 /// `None`: Verbindung sauber zu Ende.
 fn read_head(r: &mut BufReader<TcpStream>) -> io::Result<Option<Request>> {
     let mut total = 0usize;
@@ -188,7 +202,7 @@ fn read_head(r: &mut BufReader<TcpStream>) -> io::Result<Option<Request>> {
     // Leere Zeilen vor der Anfrage überspringen (RFC 9112).
     loop {
         line.clear();
-        let n = r.read_line(&mut line)?;
+        let n = read_bounded_line(r, &mut line, MAX_HEADER.saturating_sub(total))?;
         if n == 0 {
             return Ok(None);
         }
@@ -206,7 +220,7 @@ fn read_head(r: &mut BufReader<TcpStream>) -> io::Result<Option<Request>> {
     let mut headers = Vec::new();
     loop {
         line.clear();
-        let n = r.read_line(&mut line)?;
+        let n = read_bounded_line(r, &mut line, MAX_HEADER.saturating_sub(total))?;
         if n == 0 {
             return Err(io::ErrorKind::UnexpectedEof.into());
         }
@@ -1047,7 +1061,11 @@ fn parse_range(h: Option<&str>, size: u64) -> Result<Option<(u64, u64)>, ()> {
         let z = if z.is_empty() {
             size
         } else {
-            (z.parse::<u64>().map_err(|_| ())? + 1).min(size)
+            // Inklusives Ende; u64::MAX darf nicht überlaufen (#55).
+            z.parse::<u64>()
+                .map_err(|_| ())?
+                .saturating_add(1)
+                .min(size)
         };
         (a, z)
     };
@@ -1878,6 +1896,44 @@ mod tests {
         );
         assert_eq!(st, 204);
         assert!(!d.join("vol/Grüße.txt").exists());
+    }
+
+    #[test]
+    fn range_parsing_never_overflows() {
+        // #55
+        assert_eq!(
+            parse_range(Some("bytes=0-18446744073709551615"), 10),
+            Ok(Some((0, 10)))
+        );
+        assert_eq!(
+            parse_range(Some("bytes=0-18446744073709551615"), 0),
+            Err(())
+        );
+        assert_eq!(parse_range(Some("bytes=-5"), 3), Ok(Some((0, 3))));
+        assert_eq!(parse_range(Some("bytes=5-2"), 10), Err(()));
+        assert_eq!(parse_range(Some("bytes=x-2"), 10), Err(()));
+        assert_eq!(parse_range(Some("bytes=2-"), 10), Ok(Some((2, 10))));
+    }
+
+    #[test]
+    fn oversized_request_line_is_rejected() {
+        // #53: Eine Zeile ohne Ende wird nach MAX_HEADER abgebrochen.
+        let (_d, srv) = setup("longline");
+        let mut s = TcpStream::connect(("127.0.0.1", srv.port)).unwrap();
+        s.set_read_timeout(Some(std::time::Duration::from_secs(10)))
+            .unwrap();
+        let chunk = vec![b'A'; 16 * 1024];
+        let mut sent = 0;
+        // Der Server muss schließen, lange bevor 4 MB angekommen sind.
+        while sent < 4 * 1024 * 1024 {
+            if s.write_all(&chunk).is_err() {
+                break;
+            }
+            sent += chunk.len();
+        }
+        let mut out = Vec::new();
+        let closed = s.read_to_end(&mut out).is_ok();
+        assert!(sent < 4 * 1024 * 1024 || closed, "Server liest weiter");
     }
 
     #[test]
