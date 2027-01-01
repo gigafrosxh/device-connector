@@ -1,0 +1,52 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks for reporting! Deutsch ist auch in Ordnung. Security issues: please use a private security advisory instead."
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Menu → About, or the installer name (e.g. 0.1.0-alpha.12)
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Computers involved
+      multiple: true
+      options: [Windows 11 x64, Windows 11 ARM64, macOS Apple Silicon, macOS Intel, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options: [Network (TCP), Bluetooth, Cable, Not connected]
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log excerpt
+      description: Menu → Open log. Please remove anything private.
+      render: text

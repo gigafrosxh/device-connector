@@ -13,6 +13,8 @@ Gleiches Protokoll wie alpha.9 (v4).
 - Beim Kopieren von Ordnern werden darin enthaltene Verknüpfungen nicht mehr verfolgt, sondern als Verknüpfung nachgebildet; unter Windows wird das Kopieren dann abgelehnt (#48).
 
 ### Behoben
+- Laufwerke: Anfragen vom anderen Rechner warten in einer begrenzten Warteschlange; höchstens zwei Kopier-, Verschiebe- oder Löschvorgänge laufen gleichzeitig, damit Lesen und Schreiben nicht blockiert werden. Nach einer Trennung wird liegengebliebene Arbeit verworfen (#49).
+- Laufwerke: Offene Anfragen an den anderen Rechner sind begrenzt und verwaiste Einträge werden entfernt; späte Antworten werden verworfen (#50).
 - macOS: Die Laufwerke des PCs ließen sich nicht einbinden („Einbinden fehlgeschlagen (NetFS -6600)“). NetFS lehnt Einbindungen von 127.0.0.1 ab, solange man es nicht ausdrücklich erlaubt (`AllowLoopback`); es kam nur eine OPTIONS-Anfrage an (#44). NetFS meldet sich jetzt als Gast an. Klappt es trotzdem nicht, bindet die App die Laufwerke direkt mit `mount_webdav` ein, unter `~/Library/Application Support/…/Laufwerke/<Name>`.
 - Windows „Fehler 10013“ (Zugriff auf Socket unzulässig): Beim Verbinden steht jetzt eine verständliche Meldung im Menü (Firewall, Virenschutz oder VPN sperrt das Heimnetz). Kann der wartende Rechner Port 47812 nicht öffnen (von Hyper-V/WSL/Docker reserviert oder belegt), weicht er auf 47820, 47830 oder 47840 aus; wer ohne Port verbindet, probiert diese Ports automatisch mit.
 - Hochladen über das Netzlaufwerk schreibt erst in eine Zwischendatei und ersetzt die Zieldatei erst nach dem letzten Block. Ein abgebrochener Upload lässt die alte Datei unverändert (#46).

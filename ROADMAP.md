@@ -49,6 +49,7 @@ reduce the stability of these four.
 - Reliable, hardware-tested release on Windows 11 and macOS.
 
 ## How to help
-Good places to start will be labelled `good first issue` and `help wanted`.
-Areas that suit first contributions: translations, accessibility, keyboard
-layouts, status display, integration tests and documentation.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the list of
+[community tasks](docs/community-tasks.md). Issues labelled `good first issue`
+and `help wanted` are good starting points. Areas that suit first
+contributions: English UI, documentation, tests and WebDAV robustness.

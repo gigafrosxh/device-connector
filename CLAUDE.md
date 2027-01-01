@@ -64,7 +64,14 @@ Nie behaupten, etwas funktioniere auf echter Hardware, ohne Gerätetest.
 - Keine unnötigen Berechtigungen; nichts standardmäßig breit freigeben.
 
 ## Öffentliches Repository
-Keine persönlichen Informationen über den Maintainer, andere Projekte,
-Abos oder private Pläne in Dateien, Commits oder Issues.
+Öffentlich geht es nur um das Produkt, seinen Nutzen und die Mitarbeit.
+Keine persönlichen Informationen in Dateien, Commits, Issues, PRs oder Videos.
 Keine erfundenen Nutzerzahlen, Benchmarks, Screenshots oder Testergebnisse.
 Community nur organisch: keine Fake-Contributors oder Schein-Beiträge.
+
+## Community
+- Kritische Fehler, Sicherheit und Datenverlust selbst beheben, nie zurückhalten.
+- Geeignete nicht kritische Bugs und optionale Verbesserungen für externe
+  Mitwirkende offen lassen und gut beschreiben (`docs/community-tasks.md`).
+- Keine absichtlichen Fehler, keine künstlichen Aufgaben.
+- Neue Issues erst als lokale Entwürfe; Veröffentlichung nur nach Freigabe.
