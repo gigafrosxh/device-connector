@@ -15,13 +15,14 @@ können. Fragen gern auf Deutsch oder Englisch in den Issues.*
 Experimental features (remote drives, audio, window hand-off) must never
 reduce the stability of these four.
 
-## 0.1.0-alpha.x – finish existing fixes
-- Open fixes for macOS drive mounting, audio capture on macOS, Windows error 10013.
+## 0.1.0-alpha.12 – finish existing fixes (done, not yet released)
+- macOS drive mounting, audio capture on macOS, Windows error 10013.
 - Data safety of remote drives (symlink escapes, atomic uploads, safe overwrite).
+- Drive sharing off by default with explicit consent (#57); private config file (#56).
 
 ## 0.2.0-alpha – security and data integrity
-- Remote drives off by default; explicit opt-in per volume (#57, #58).
-- Pairing secrets in the OS keychain / Credential Manager (#56).
+- Per-volume read-only and deny-list policies (#58).
+- Pairing secrets in the OS keychain / Credential Manager once builds are signed (#56, #41).
 - Server-side limits and bounded pending requests (#49, #50), parser limits (#53, #55).
 - Honest WebDAV locking and conditional requests (#51, #59, #60).
 
