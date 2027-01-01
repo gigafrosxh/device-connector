@@ -27,10 +27,12 @@ anderen Rechner.
 ## Bekannte kritische Probleme
 - Keine offenen P0. Restrisiko remotefs: Prüfung und Zugriff nicht atomar (TOCTOU), Backlog.
 - P1 Sicherheit: #58 Nur-Lesen/Sperrliste pro Laufwerk, #53/#55 Parsergrenzen,
-  #51/#59 Sperren, #60 ETag.
+  #51 Sperren.
 - #67 ruckelnde Maus auf dem zweiten Gerät (ohne Details, Repro nötig).
 
 ## Zuletzt erledigt
+- 2027-01-01: #59 (Test für gleichzeitige Uploads) und #60 (If-Match/If-None-Match → 412).
+- 2027-01-01: Issues #76–#78 angelegt, Labels auf P0/P1/P2 vereinheitlicht, README „Want to contribute?“.
 - 2027-01-01: #49/#50 Grenzen für Laufwerksanfragen (Warteschlange 256, max. 2
   schwere Operationen, Verwerfen nach Trennung; offene Anfragen max. 1024, 60 s TTL).
 - 2027-01-01: CONTRIBUTING.md (englisch), Issue-/PR-Vorlagen, docs/community-tasks.md,
@@ -45,8 +47,8 @@ anderen Rechner.
 
 ## Nächste drei Aufgaben
 1. Gerätetest alpha.12 (siehe unten), danach Release nach Freigabe.
-2. #59/#60: Gleichzeitige Schreiber und ETag-Bedingungen (Datenintegrität).
-3. #53/#55: Parsergrenzen im WebDAV-Server (Request-Zeile, Range-Überlauf).
+2. #53/#55: Parsergrenzen im WebDAV-Server (Request-Zeile, Range-Überlauf).
+3. #51: LOCK/UNLOCK ehrlich umsetzen oder nicht mehr ankündigen.
 
 ## Ausstehende Hardwaretests
 - #57: Bestätigungsdialog beim Einschalten der Freigabe (Mac und PC), Hinweis nach
@@ -69,6 +71,8 @@ anderen Rechner.
   `docs/marketing/video-generator.md`. Start erst auf „Videopaket erstellen“.
 
 ## Backlog (aufwendig, nicht kritisch)
+- ETag nutzt Größe + Änderungszeit in Sekunden: Änderungen gleicher Größe in
+  derselben Sekunde bleiben unerkannt.
 - TOCTOU bei remotefs vollständig schließen (handle-relative, no-follow
   Zugriffe: openat/O_NOFOLLOW bzw. FILE_FLAG_OPEN_REPARSE_POINT).
 - Liegen gebliebene Zwischendateien nach Absturz beim Start aufräumen.

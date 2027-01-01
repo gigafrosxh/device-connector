@@ -708,10 +708,7 @@ fn prop_response(href: &str, e: &FsEntry) -> String {
         http_date(modified),
         iso_date(created)
     ));
-    p.push_str(&format!(
-        "<D:getetag>\"{:x}-{:x}\"</D:getetag>",
-        e.size, e.modified
-    ));
+    p.push_str(&format!("<D:getetag>{}</D:getetag>", etag(e)));
     p.push_str("<D:supportedlock><D:lockentry><D:lockscope><D:exclusive/></D:lockscope><D:locktype><D:write/></D:locktype></D:lockentry></D:supportedlock><D:lockdiscovery/>");
     if let (Some(total), Some(free)) = (e.total, e.free) {
         p.push_str(&format!(
@@ -874,6 +871,15 @@ fn handle(ctx: &Ctx, req: &Request, body: &mut Body, out: &mut TcpStream) -> io:
                 "PROPFIND" => propfind(b, req, body, &ctx.token, &label, &vpath),
                 "GET" | "HEAD" => {
                     return get(b, req, out, &ctx.token, &label, &vpath, &vp, head_only);
+                }
+                "PUT" | "DELETE" | "MOVE" | "COPY"
+                    if req.header("If-Match").is_some()
+                        || req.header("If-None-Match").is_some() =>
+                {
+                    match precondition_failed(b, req, &vp) {
+                        Some(r) => r,
+                        None => write_op(ctx, req, body, &vp)?,
+                    }
                 }
                 "PUT" => put(b, body, &vp)?,
                 "DELETE" => match call(b, FsOp::Remove { path: vp }) {
@@ -1099,10 +1105,7 @@ fn get(
         ("Content-Type".to_string(), content_type(vp).to_string()),
         ("Accept-Ranges".to_string(), "bytes".to_string()),
         ("Last-Modified".to_string(), http_date(me.modified)),
-        (
-            "ETag".to_string(),
-            format!("\"{:x}-{:x}\"", me.size, me.modified),
-        ),
+        ("ETag".to_string(), etag(&me)),
     ];
     if status == 206 {
         headers.push((
@@ -1144,6 +1147,57 @@ fn get(
     }
     out.flush()?;
     Ok(true)
+}
+
+/// Schreibende Anfrage nach bestandener Vorbedingung.
+fn write_op(ctx: &Ctx, req: &Request, body: &mut Body, vp: &str) -> io::Result<Response> {
+    let b = &*ctx.backend;
+    Ok(match req.method.as_str() {
+        "PUT" => put(b, body, vp)?,
+        "DELETE" => match call(b, FsOp::Remove { path: vp.into() }) {
+            Ok(_) => Response::new(204),
+            Err(e) => Response::error(&e),
+        },
+        _ => move_copy(ctx, req, vp),
+    })
+}
+
+/// Kennung des Dateistands (Größe und Änderungszeit in Sekunden).
+fn etag(e: &FsEntry) -> String {
+    format!("\"{:x}-{:x}\"", e.size, e.modified)
+}
+
+/// Passt eine Liste aus `If-Match`/`If-None-Match` zur aktuellen Kennung?
+fn etag_listed(header: &str, current: &str) -> bool {
+    header
+        .split(',')
+        .map(str::trim)
+        .any(|t| t == "*" || t.strip_prefix("W/").unwrap_or(t) == current)
+}
+
+/// Bedingte Anfragen (RFC 9110 13.1): Hat sich die Datei seit dem Lesen
+/// geändert, wird nicht überschrieben, gelöscht oder verschoben (#60).
+fn precondition_failed(b: &dyn Backend, req: &Request, vp: &str) -> Option<Response> {
+    let if_match = req.header("If-Match");
+    let if_none = req.header("If-None-Match");
+    if if_match.is_none() && if_none.is_none() {
+        return None;
+    }
+    let current = match call(b, FsOp::Stat { path: vp.into() }) {
+        Ok(FsData::Entry(e)) => Some(etag(&e)),
+        Ok(_) => None,
+        Err(e) if e.kind == FsErrorKind::NotFound => None,
+        Err(e) => return Some(Response::error(&e)),
+    };
+    let failed = match (if_match, &current) {
+        (Some(_), None) => true,
+        (Some(h), Some(c)) => !etag_listed(h, c),
+        (None, _) => false,
+    } || match (if_none, &current) {
+        (Some(h), Some(c)) => etag_listed(h, c),
+        _ => false,
+    };
+    failed.then(|| Response::text(412, "Datei wurde inzwischen geändert"))
 }
 
 fn put(b: &dyn Backend, body: &mut Body, vp: &str) -> io::Result<Response> {
@@ -1740,6 +1794,90 @@ mod tests {
             b"Hallo vom Mac"
         );
         no_staging_left(&d.join("vol"));
+    }
+
+    #[test]
+    fn concurrent_puts_never_mix_content() {
+        // #59: Zwei gleichzeitige Uploads auf dieselbe Datei ergeben immer
+        // genau einen der beiden Inhalte, nie eine Mischung.
+        let (d, srv) = setup("putrace");
+        let b = base(&srv);
+        let port = srv.port;
+        let mut threads = Vec::new();
+        for fill in *b"ab" {
+            let req = format!(
+                "PUT {b}/Macintosh%20HD/race.bin HTTP/1.1\r\nContent-Length: 200000\r\nConnection: close\r\n\r\n"
+            );
+            threads.push(std::thread::spawn(move || {
+                let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
+                s.write_all(req.as_bytes()).unwrap();
+                for _ in 0..20 {
+                    s.write_all(&[fill; 10_000]).unwrap();
+                }
+                let mut out = Vec::new();
+                let _ = s.read_to_end(&mut out);
+            }));
+        }
+        for t in threads {
+            t.join().unwrap();
+        }
+        let got = std::fs::read(d.join("vol/race.bin")).unwrap();
+        assert_eq!(got.len(), 200_000);
+        assert!(got.iter().all(|&c| c == got[0]), "Inhalte vermischt");
+        no_staging_left(&d.join("vol"));
+    }
+
+    #[test]
+    fn conditional_requests_prevent_lost_updates() {
+        // #60: Veraltete Kennung → 412, Datei bleibt unverändert.
+        let (d, srv) = setup("etag");
+        let b = base(&srv);
+        let f = "Macintosh%20HD/Gr%C3%BC%C3%9Fe.txt";
+        let (_, head, _) = http(
+            &srv,
+            &format!("HEAD {b}/{f} HTTP/1.1\r\nConnection: close\r\n\r\n"),
+            b"",
+        );
+        let tag = head
+            .lines()
+            .find_map(|l| l.strip_prefix("ETag: "))
+            .unwrap()
+            .to_string();
+        // Jemand anderes ändert die Datei.
+        std::fs::write(d.join("vol/Grüße.txt"), b"von woanders geaendert").unwrap();
+        let put = |extra: &str, path: &str| {
+            http(
+                &srv,
+                &format!("PUT {b}/{path} HTTP/1.1\r\n{extra}Content-Length: 3\r\nConnection: close\r\n\r\n"),
+                b"neu",
+            )
+            .0
+        };
+        assert_eq!(put(&format!("If-Match: {tag}\r\n"), f), 412);
+        assert_eq!(
+            std::fs::read(d.join("vol/Grüße.txt")).unwrap(),
+            b"von woanders geaendert"
+        );
+        assert_eq!(put("If-None-Match: *\r\n", f), 412);
+        assert_eq!(put("If-Match: *\r\n", "Macintosh%20HD/fehlt.txt"), 412);
+        assert_eq!(put("If-None-Match: *\r\n", "Macintosh%20HD/neu.txt"), 201);
+        let (_, head, _) = http(
+            &srv,
+            &format!("HEAD {b}/{f} HTTP/1.1\r\nConnection: close\r\n\r\n"),
+            b"",
+        );
+        let fresh = head
+            .lines()
+            .find_map(|l| l.strip_prefix("ETag: "))
+            .unwrap()
+            .to_string();
+        let (st, _, _) = http(
+            &srv,
+            &format!("DELETE {b}/{f} HTTP/1.1\r\nIf-Match: W/{fresh}\r\nConnection: close\r\n\r\n"),
+            b"",
+        );
+        assert_eq!(st, 204);
+        assert!(!d.join("vol/Grüße.txt").exists());
     }
 
     #[test]
