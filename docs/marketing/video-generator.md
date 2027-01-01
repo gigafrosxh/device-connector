@@ -5,6 +5,14 @@ phase (0.5.0-beta) or an explicit request ("Videopaket erstellen"). Then:
 build the generator once and render **three different, fully rendered videos**
 with all companion files.
 
+## Implementation
+The generator exists in `tools/social/` (see its README for setup and
+commands). It uses HyperFrames, GSAP and Three.js instead of Remotion, renders
+five videos in German and English, and writes them to `dist/social/<video>/`
+as `DE.mp4`, `EN.mp4`, `cover-<LANG>.png` and `captions-<LANG>.txt`. Where this
+document and the README differ on technology or file names, the README
+describes what is built.
+
 ## Goal
 Fully programmatic promo videos for Device Connector. No manual footage or
 screenshots, no external editing. The maintainer only publishes the results.

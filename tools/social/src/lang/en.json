@@ -1,0 +1,140 @@
+{
+  "01-one-mouse": {
+    "title": "One mouse, two computers",
+    "t": {
+      "hook": "Two computers.\n*One mouse.*",
+      "winTitle": "Projects",
+      "macTitle": "Notes",
+      "today": "Today",
+      "todo": [
+        "Move the mouse across",
+        "Keep typing on the Mac",
+        "Never touch a second mouse"
+      ],
+      "close": "Windows and macOS.\n*Finally connected.*",
+      "claim": "Free. Open source.",
+      "demo": "Animated demo"
+    },
+    "captions": {
+      "tiktok": "Two computers, one mouse. Push the cursor over the edge of your Windows screen and it carries on on your Mac, and the keyboard follows. Free, open source, currently in alpha.",
+      "instagram": "Two computers on one desk usually means two mice and two keyboards.\n\nDevice Connector joins a Windows PC and a Mac: push the cursor over the edge of one screen and it continues on the other. Your keyboard follows the cursor. No extra hardware and no subscription.\n\nThe project is free and open source (MIT) and still in alpha, so honest feedback helps a lot. The clip is an animated demo.",
+      "hashtags": "#opensource #windows #macos #desksetup #productivity #techtok #softwaretips #rustlang",
+      "cta": "Try it or read the code: github.com/gigafrosxh/device-connector"
+    }
+  },
+  "02-copy-paste": {
+    "title": "Copy and paste",
+    "t": {
+      "hook": "Why can't you\ndo this *already?*",
+      "winTitle": "Notes",
+      "winHead": "Worth a look",
+      "note": "Note to self",
+      "urlHint": "Search or enter address",
+      "lineB": "Free and open source.",
+      "copyWin": "Copy on Windows",
+      "pasteMac": "Paste on the Mac",
+      "copyMac": "Copy on the Mac",
+      "pasteWin": "Paste on Windows",
+      "close": "One shared\nclipboard. *Free.*",
+      "claim": "Windows and macOS.\nOne clipboard.",
+      "demo": "Animated demo"
+    },
+    "captions": {
+      "tiktok": "Copy on Windows, paste on the Mac. And the other way round. Device Connector gives both computers one shared clipboard for text. Free and open source, currently in alpha.",
+      "instagram": "Copy a link on the Windows PC, paste it on the Mac. Copy a sentence on the Mac, paste it on Windows.\n\nDevice Connector shares the text clipboard between both computers in both directions, next to mouse and keyboard sharing. No cloud account, no subscription.\n\nFree, open source (MIT) and still in alpha. The clip is an animated demo.",
+      "hashtags": "#opensource #copypaste #windows #macos #productivity #techtok #softwaretips #workflow",
+      "cta": "Get it on GitHub: github.com/gigafrosxh/device-connector"
+    }
+  },
+  "03-ultimate-setup": {
+    "title": "The ultimate setup",
+    "t": {
+      "hook": "Your setup\n*can do more.*",
+      "files": "Files",
+      "notes": "Notes",
+      "todo": "This week",
+      "clip": "Ship it on Friday.",
+      "typed": "Typed on the PC keyboard.",
+      "f1": "One mouse",
+      "f2": "One keyboard",
+      "f3": "One clipboard",
+      "f4": "Drag files across",
+      "proto": "Prototype",
+      "close": "One setup.\nTwo operating\nsystems.",
+      "claim": "Free. Open source.",
+      "demo": "Animated demo"
+    },
+    "captions": {
+      "tiktok": "Your setup can do more. One mouse, one keyboard and one clipboard for your Windows PC and your Mac. Dragging files across is in the works. Free and open source.",
+      "instagram": "A Windows PC and a Mac on the same desk, working as one setup.\n\nDevice Connector shares one mouse, one keyboard and one text clipboard between both. Dragging files from one screen to the other exists as a prototype and is still being tested.\n\nThe project is free, open source (MIT) and in alpha. The clip is an animated demo, rendered in 3D.",
+      "hashtags": "#desksetup #setup #opensource #windows #macos #productivity #techtok #workspace",
+      "cta": "See the project: github.com/gigafrosxh/device-connector"
+    }
+  },
+  "04-open-source": {
+    "title": "Open source",
+    "t": {
+      "hook": "I'm building this\n*open-source app.*",
+      "files": "Files",
+      "notes": "Notes",
+      "typed": "Hello!",
+      "demo": "Animated demo",
+      "b1": "One *mouse.*",
+      "b2": "One *keyboard.*",
+      "b3": "One *clipboard.*",
+      "code": "Written in *Rust.*",
+      "c1": "Which side is the other computer?",
+      "c2": "At the edge, the other computer takes over",
+      "struct": "One core.\n*One tray app.*",
+      "s1": "Protocol, encrypted link, engine",
+      "s2": "Tray app for Windows and macOS",
+      "s3": "Fuzz targets for the parsers",
+      "s4": "Windows installer, macOS DMG",
+      "gh": "MIT licensed.\n*Open to everyone.*",
+      "ways": "Ways to contribute",
+      "w1": "Fix a bug",
+      "w2": "Test on Windows and macOS",
+      "w3": "Improve the docs",
+      "close": "Free. Open source.\n*Build it with me.*",
+      "claim": "Windows and macOS.\nOne mouse, one keyboard."
+    },
+    "captions": {
+      "tiktok": "I'm building this open-source app: one mouse, one keyboard and one clipboard for Windows and macOS. Written in Rust, MIT licensed, and open for contributions.",
+      "instagram": "Device Connector is an open-source app that lets a Windows PC and a Mac share one mouse, one keyboard and one clipboard.\n\nIt is written in Rust: a platform-independent core with the protocol, the encrypted link and the engine, and a tray app for Windows and macOS. The code in the clip is taken from the repository.\n\nThe licence is MIT. Issues labelled \"good first issue\" and \"help wanted\" are a good place to start, and testing on your own hardware helps just as much.",
+      "hashtags": "#opensource #rustlang #programming #coding #developer #github #windows #macos",
+      "cta": "Read the code and jump in: github.com/gigafrosxh/device-connector"
+    }
+  },
+  "05-fix-this-bug": {
+    "title": "Can you fix this bug?",
+    "t": {
+      "hook": "Can you fix\n*this bug?*",
+      "drive": "Shared drive",
+      "proto": "Prototype",
+      "locked": "no access",
+      "demo": "Animated illustration",
+      "a": "In the folder: 5 entries",
+      "b": "Over the shared drive: only 4",
+      "no": "No warning.\n*No error.*",
+      "real": "A real, *open issue.*",
+      "fit": "No special hardware needed.",
+      "where": "This is *the spot.*",
+      "n1": "Read error? The entry is skipped.",
+      "n2": "No metadata? It is dropped too.",
+      "how": "Your *turn:*",
+      "f1": "Fork",
+      "f2": "Fix",
+      "f3": "Test",
+      "f4": "Pull request",
+      "pr": "Say what you tested, and on which OS.",
+      "close": "Your first\nopen-source\n*contribution?*",
+      "claim": "Issue #63 is open.\nPick it up."
+    },
+    "captions": {
+      "tiktok": "Can you fix this bug? Issue #63: a folder entry that cannot be read simply disappears from the listing, without any warning. It is open, it is real, and it needs no special hardware.",
+      "instagram": "Looking for a first open-source contribution in Rust?\n\nIssue #63 in Device Connector: when a shared folder is listed, entries that cannot be read are skipped silently. The user sees an incomplete folder and no warning. The goal is to report those entries instead of hiding them.\n\nThe code is in crates/dc-core/src/remotefs.rs. Fork the repository, create a branch, add a test, open a pull request. The bug is still open; nothing in the clip is fixed yet.",
+      "hashtags": "#opensource #rustlang #goodfirstissue #programming #coding #developer #github #bugfix",
+      "cta": "Issue #63 is waiting: github.com/gigafrosxh/device-connector"
+    }
+  }
+}

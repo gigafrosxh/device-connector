@@ -67,8 +67,9 @@ anderen Rechner.
   als Verknüpfung nachgebildet (Windows: abgelehnt, braucht Sonderrechte).
 
 ## Später (Marketingphase)
-- Videogenerator in `tools/social/`, Anforderungen in
-  `docs/marketing/video-generator.md`. Start erst auf „Videopaket erstellen“.
+- Videogenerator in `tools/social/` (HyperFrames; `npm run video:batch` rendert
+  fünf Videos in DE und EN nach `dist/social/`). Anforderungen in
+  `docs/marketing/video-generator.md`. Veröffentlichung nur von Hand.
 
 ## Backlog (aufwendig, nicht kritisch)
 - ETag nutzt Größe + Änderungszeit in Sekunden: Änderungen gleicher Größe in
