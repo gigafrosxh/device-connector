@@ -220,11 +220,34 @@ pub fn resolve(vols: &[Volume], vpath: &str) -> Result<Resolved, FsError> {
         push_component(&mut p, c);
         inside = true;
     }
-    Ok(if inside {
-        Resolved::Inside(idx, p)
+    if inside {
+        confine(&vols[idx].root, &p)?;
+        Ok(Resolved::Inside(idx, p))
     } else {
-        Resolved::VolumeRoot(idx)
-    })
+        Ok(Resolved::VolumeRoot(idx))
+    }
+}
+
+/// Der Pfad darf auch über Verknüpfungen (Symlink, Windows-Junction) nicht
+/// aus dem Laufwerk herausführen (#45). Geprüft wird der tiefste vorhandene
+/// Teil des Pfades samt Verknüpfungsziel; eine kaputte Verknüpfung wird
+/// abgelehnt, weil Schreiben über sie eine Datei am Ziel anlegen würde.
+fn confine(root: &Path, p: &Path) -> Result<(), FsError> {
+    let denied = || FsError::new(FsErrorKind::Denied, "Verknüpfung führt aus dem Laufwerk");
+    let root = fs::canonicalize(root)?;
+    let mut cur = p;
+    loop {
+        if fs::symlink_metadata(cur).is_ok() {
+            let real = fs::canonicalize(cur).map_err(|_| denied())?;
+            return if real.starts_with(&root) {
+                Ok(())
+            } else {
+                Err(denied())
+            };
+        }
+        // Noch nicht vorhanden (z. B. neue Datei): Elternordner prüfen.
+        cur = cur.parent().ok_or_else(denied)?;
+    }
 }
 
 fn secs(t: io::Result<SystemTime>) -> i64 {
@@ -304,17 +327,91 @@ fn need_inside(r: &Resolved, what: &str) -> Result<PathBuf, FsError> {
     }
 }
 
+/// Kopiert Datei oder Ordner. `from` selbst ist über [`resolve`] geprüft und
+/// darf eine Verknüpfung innerhalb des Laufwerks sein; Verknüpfungen weiter
+/// unten werden nie verfolgt (#48), sondern als Verknüpfung nachgebildet
+/// (macOS) bzw. abgelehnt (Windows: Anlegen braucht Sonderrechte).
 fn copy_recursive(from: &Path, to: &Path) -> io::Result<()> {
-    if fs::metadata(from)?.is_dir() {
+    copy_tree(from, to, fs::metadata(from)?)
+}
+
+fn copy_tree(from: &Path, to: &Path, md: fs::Metadata) -> io::Result<()> {
+    if md.is_dir() {
         fs::create_dir(to)?;
         for e in fs::read_dir(from)? {
             let e = e?;
-            copy_recursive(&e.path(), &to.join(e.file_name()))?;
+            let (src, dst) = (e.path(), to.join(e.file_name()));
+            let md = fs::symlink_metadata(&src)?;
+            if md.file_type().is_symlink() {
+                copy_link(&src, &dst)?;
+            } else {
+                copy_tree(&src, &dst, md)?;
+            }
         }
         Ok(())
     } else {
         fs::copy(from, to).map(|_| ())
     }
+}
+
+#[cfg(unix)]
+fn copy_link(from: &Path, to: &Path) -> io::Result<()> {
+    std::os::unix::fs::symlink(fs::read_link(from)?, to)
+}
+
+#[cfg(not(unix))]
+fn copy_link(from: &Path, _to: &Path) -> io::Result<()> {
+    Err(io::Error::new(
+        io::ErrorKind::PermissionDenied,
+        format!("Verknüpfung wird nicht kopiert: {}", from.display()),
+    ))
+}
+
+/// Freier Name neben `p` für Zwischenstände, z. B. `.name.dc-neu-1a2b3c`.
+fn sibling(p: &Path, tag: &str) -> PathBuf {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static N: AtomicU32 = AtomicU32::new(0);
+    let name = p
+        .file_name()
+        .map(|n| n.to_string_lossy())
+        .unwrap_or_default();
+    loop {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.subsec_nanos())
+            .unwrap_or(0);
+        let n = N.fetch_add(1, Ordering::Relaxed);
+        let c = p.with_file_name(format!(
+            ".{name}.dc-{tag}-{:x}{n:x}",
+            std::process::id() ^ nanos
+        ));
+        if fs::symlink_metadata(&c).is_err() {
+            return c;
+        }
+    }
+}
+
+/// `new` an die Stelle von `dst` setzen. Das alte Ziel bleibt erhalten, bis
+/// das neue an seinem Platz liegt (#47): Dateien ersetzt `rename` in einem
+/// Schritt, Ordner werden erst beiseitegelegt und bei Fehlern zurückgeholt.
+fn commit(new: &Path, dst: &Path) -> io::Result<()> {
+    let old = match fs::symlink_metadata(dst) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return fs::rename(new, dst),
+        Err(e) => return Err(e),
+        Ok(md) => md,
+    };
+    let new_dir = fs::symlink_metadata(new)?.is_dir();
+    if !old.is_dir() && !new_dir {
+        return fs::rename(new, dst);
+    }
+    let backup = sibling(dst, "alt");
+    fs::rename(dst, &backup)?;
+    if let Err(e) = fs::rename(new, dst) {
+        let _ = fs::rename(&backup, dst);
+        return Err(e);
+    }
+    let _ = remove_any(&backup);
+    Ok(())
 }
 
 fn remove_any(p: &Path) -> io::Result<()> {
@@ -426,17 +523,33 @@ pub fn serve(vols: &[Volume], op: &FsOp) -> FsResult {
                 ));
             }
             fs::symlink_metadata(&src)?;
-            if fs::symlink_metadata(&dst).is_ok() {
-                if !overwrite {
-                    return Err(FsError::new(FsErrorKind::Exists, "Ziel existiert"));
-                }
-                remove_any(&dst)?;
+            let exists = fs::symlink_metadata(&dst).is_ok();
+            if exists && !overwrite {
+                return Err(FsError::new(FsErrorKind::Exists, "Ziel existiert"));
             }
-            if matches!(op, FsOp::Copy { .. }) {
-                copy_recursive(&src, &dst)?;
-            } else if fs::rename(&src, &dst).is_err() {
-                // Anderes Laufwerk: kopieren und Quelle entfernen.
-                copy_recursive(&src, &dst)?;
+            let is_move = matches!(op, FsOp::Rename { .. });
+            if is_move && !exists && fs::rename(&src, &dst).is_ok() {
+                return Ok(FsData::Done);
+            }
+            // Neuen Inhalt erst neben dem Ziel fertigstellen, dann einsetzen.
+            let stage = sibling(&dst, "neu");
+            let moved = is_move && fs::rename(&src, &stage).is_ok();
+            if !moved {
+                // Kopie, oder Verschieben auf ein anderes Laufwerk.
+                if let Err(e) = copy_recursive(&src, &stage) {
+                    let _ = remove_any(&stage);
+                    return Err(e.into());
+                }
+            }
+            if let Err(e) = commit(&stage, &dst) {
+                if moved {
+                    let _ = fs::rename(&stage, &src);
+                } else {
+                    let _ = remove_any(&stage);
+                }
+                return Err(e.into());
+            }
+            if is_move && !moved {
                 remove_any(&src)?;
             }
             Ok(FsData::Done)
@@ -637,5 +750,182 @@ mod tests {
         )
         .unwrap();
         assert!(!d.join("b/sub2").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn links_out_of_volume_are_denied() {
+        // #45: Keine Operation darf über eine Verknüpfung aus dem Laufwerk.
+        use std::os::unix::fs::symlink;
+        let (d, v) = setup("link");
+        fs::create_dir_all(d.join("geheim")).unwrap();
+        fs::write(d.join("geheim/pw.txt"), b"geheim").unwrap();
+        symlink(d.join("geheim"), d.join("a/raus")).unwrap();
+        symlink(d.join("geheim/pw.txt"), d.join("a/pw-link")).unwrap();
+        symlink(d.join("gibtsnicht.txt"), d.join("a/kaputt")).unwrap();
+        symlink(d.join("a/hallo.txt"), d.join("a/intern")).unwrap();
+        let denied = |op: FsOp| {
+            let e = serve(&v, &op).unwrap_err();
+            assert_eq!(e.kind, FsErrorKind::Denied, "{op:?}");
+        };
+        denied(FsOp::List {
+            path: "Platte A/raus".into(),
+        });
+        denied(FsOp::Read {
+            path: "Platte A/raus/pw.txt".into(),
+            offset: 0,
+            len: 10,
+        });
+        denied(FsOp::Read {
+            path: "Platte A/pw-link".into(),
+            offset: 0,
+            len: 10,
+        });
+        denied(FsOp::Write {
+            path: "Platte A/raus/neu.txt".into(),
+            offset: 0,
+            data: b"x".to_vec(),
+            truncate: true,
+        });
+        denied(FsOp::Write {
+            path: "Platte A/pw-link".into(),
+            offset: 0,
+            data: b"x".to_vec(),
+            truncate: true,
+        });
+        denied(FsOp::Write {
+            path: "Platte A/kaputt".into(),
+            offset: 0,
+            data: b"x".to_vec(),
+            truncate: true,
+        });
+        denied(FsOp::Remove {
+            path: "Platte A/raus/pw.txt".into(),
+        });
+        denied(FsOp::Mkdir {
+            path: "Platte A/raus/neu".into(),
+        });
+        denied(FsOp::Copy {
+            from: "Platte A/raus".into(),
+            to: "B/beute".into(),
+            overwrite: false,
+        });
+        denied(FsOp::Rename {
+            from: "Platte A/hallo.txt".into(),
+            to: "Platte A/raus/x.txt".into(),
+            overwrite: false,
+        });
+        assert_eq!(fs::read(d.join("geheim/pw.txt")).unwrap(), b"geheim");
+        assert!(!d.join("gibtsnicht.txt").exists());
+        assert!(!d.join("geheim/neu.txt").exists());
+        // Verknüpfungen innerhalb des Laufwerks funktionieren weiter.
+        assert_eq!(
+            serve(
+                &v,
+                &FsOp::Read {
+                    path: "Platte A/intern".into(),
+                    offset: 0,
+                    len: 5
+                }
+            )
+            .unwrap(),
+            FsData::Data(b"Hallo".to_vec())
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn copy_does_not_follow_inner_links() {
+        // #48: Eine Verknüpfung im kopierten Ordner wird nicht verfolgt.
+        use std::os::unix::fs::symlink;
+        let (d, v) = setup("cplink");
+        fs::create_dir_all(d.join("geheim")).unwrap();
+        fs::write(d.join("geheim/pw.txt"), b"geheim").unwrap();
+        symlink(d.join("geheim"), d.join("a/sub/ordner-link")).unwrap();
+        symlink(d.join("geheim/pw.txt"), d.join("a/sub/datei-link")).unwrap();
+        serve(
+            &v,
+            &FsOp::Copy {
+                from: "Platte A/sub".into(),
+                to: "B/kopie".into(),
+                overwrite: false,
+            },
+        )
+        .unwrap();
+        for n in ["ordner-link", "datei-link"] {
+            let md = fs::symlink_metadata(d.join("b/kopie").join(n)).unwrap();
+            assert!(md.file_type().is_symlink(), "{n} wurde verfolgt");
+        }
+        // Und über die kopierte Verknüpfung kommt man auch nicht hinaus.
+        let e = serve(
+            &v,
+            &FsOp::Read {
+                path: "B/kopie/datei-link".into(),
+                offset: 0,
+                len: 10,
+            },
+        )
+        .unwrap_err();
+        assert_eq!(e.kind, FsErrorKind::Denied);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn failed_overwrite_keeps_destination() {
+        // #47: Scheitert das Kopieren, bleibt das alte Ziel unversehrt.
+        let (d, v) = setup("keep");
+        fs::create_dir_all(d.join("b/ziel")).unwrap();
+        fs::write(d.join("b/ziel/alt.txt"), b"alt").unwrap();
+        fs::write(d.join("b/datei.txt"), b"alt").unwrap();
+        // Ein Socket lässt sich nicht kopieren: erzwungener Fehler mittendrin.
+        let _sock = std::os::unix::net::UnixListener::bind(d.join("a/sub/sock")).unwrap();
+        fs::write(d.join("a/sub/erst.txt"), b"neu").unwrap();
+        for to in ["B/ziel", "B/datei.txt"] {
+            serve(
+                &v,
+                &FsOp::Copy {
+                    from: "Platte A/sub".into(),
+                    to: to.into(),
+                    overwrite: true,
+                },
+            )
+            .unwrap_err();
+        }
+        assert_eq!(fs::read(d.join("b/ziel/alt.txt")).unwrap(), b"alt");
+        assert_eq!(fs::read(d.join("b/datei.txt")).unwrap(), b"alt");
+        let names: Vec<_> = fs::read_dir(d.join("b"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(names.len(), 2, "Zwischenstände liegen geblieben: {names:?}");
+        // Ein gelungenes Überschreiben ersetzt Ordner und Datei ganz.
+        fs::remove_file(d.join("a/sub/sock")).unwrap();
+        serve(
+            &v,
+            &FsOp::Copy {
+                from: "Platte A/sub".into(),
+                to: "B/ziel".into(),
+                overwrite: true,
+            },
+        )
+        .unwrap();
+        assert!(!d.join("b/ziel/alt.txt").exists());
+        assert_eq!(fs::read(d.join("b/ziel/erst.txt")).unwrap(), b"neu");
+        serve(
+            &v,
+            &FsOp::Rename {
+                from: "Platte A/hallo.txt".into(),
+                to: "B/datei.txt".into(),
+                overwrite: true,
+            },
+        )
+        .unwrap();
+        assert_eq!(fs::read(d.join("b/datei.txt")).unwrap(), b"Hallo Welt");
+        assert!(!d.join("a/hallo.txt").exists());
+        let names: Vec<_> = fs::read_dir(d.join("b"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(names.len(), 2, "{names:?}");
     }
 }

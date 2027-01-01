@@ -2,6 +2,18 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+Gleiches Protokoll wie alpha.9 (v4).
+
+### Sicherheit
+- Laufwerke des anderen Rechners: Verknüpfungen (Symlinks, Windows-Junctions) führen nicht mehr aus einem freigegebenen Laufwerk heraus. Lesen, Schreiben, Löschen, Kopieren und Verschieben über solche Verknüpfungen werden abgelehnt (#45).
+- Beim Kopieren von Ordnern werden darin enthaltene Verknüpfungen nicht mehr verfolgt, sondern als Verknüpfung nachgebildet; unter Windows wird das Kopieren dann abgelehnt (#48).
+
+### Behoben
+- Hochladen über das Netzlaufwerk schreibt erst in eine Zwischendatei und ersetzt die Zieldatei erst nach dem letzten Block. Ein abgebrochener Upload lässt die alte Datei unverändert (#46).
+- Verschieben/Kopieren mit Überschreiben löscht das alte Ziel nicht mehr vorab. Scheitert der Vorgang, bleibt es erhalten (#47).
+
 ## [0.1.0-alpha.10] – unveröffentlicht
 
 Gleiches Protokoll wie alpha.9 (v4).
