@@ -11,8 +11,11 @@ Difficulty: **easy** (a few hours, one file), **medium** (a day, a few files),
 
 | Issue | Area | Difficulty | Needs hardware? |
 |---|---|---|---|
-| [#63](https://github.com/gigafrosxh/device-connector/issues/63) Report unreadable directory entries instead of hiding them | `dc-core/remotefs.rs` | easy | no |
-| [#52](https://github.com/gigafrosxh/device-connector/issues/52) Return honest PROPPATCH statuses | `drives/dav.rs` | easy | no |
+| [#77](https://github.com/gigafrosxh/device-connector/issues/77) Translate the README to English | `README.md` | easy | no |
+| [#78](https://github.com/gigafrosxh/device-connector/issues/78) Error-case tests for the local WebDAV server | `drives/dav.rs` tests | easy–medium | no |
+| [#76](https://github.com/gigafrosxh/device-connector/issues/76) Translate the user interface to English | `ui.rs`, `service/`, `platform/` | medium | no |
+| [#63](https://github.com/gigafrosxh/device-connector/issues/63) Report unreadable directory entries instead of hiding them | `dc-core/remotefs.rs`, protocol | medium | no |
+| [#52](https://github.com/gigafrosxh/device-connector/issues/52) Return honest PROPPATCH statuses | `drives/dav.rs` | medium | Windows (Explorer sends PROPPATCH after uploads) |
 | [#62](https://github.com/gigafrosxh/device-connector/issues/62) Reserve WebDAV connection slots atomically | `drives/dav.rs` | easy–medium | no |
 | [#61](https://github.com/gigafrosxh/device-connector/issues/61) Graceful shutdown for the local WebDAV server | `drives/` | medium | no |
 | [#64](https://github.com/gigafrosxh/device-connector/issues/64) Keep timestamps/permissions on cross-volume move/copy | `dc-core/remotefs.rs` | medium | partly |
@@ -21,11 +24,9 @@ Difficulty: **easy** (a few hours, one file), **medium** (a day, a few files),
 
 Each issue describes the problem and proposed fix. Comment before you start.
 
-## Areas without an issue yet
-These are real gaps; issues will be opened for them:
-- **English user interface.** Menus and messages are German only.
-- **English README.** The README is German; `CONTRIBUTING.md` is English.
-- **More tests** for the WebDAV server (`drives/dav.rs`) and the two-peer simulation.
+## Kept by the maintainer
+Security, data integrity and stability issues (P0/P1 such as #51, #53–#55,
+#58–#60) are handled by the maintainer.
 
 ## How a contribution flows
 Fork → branch → change + test → pull request → review → merge.
