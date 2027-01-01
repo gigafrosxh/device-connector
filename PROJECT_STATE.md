@@ -73,5 +73,7 @@ anderen Rechner.
   Zugriffe: openat/O_NOFOLLOW bzw. FILE_FLAG_OPEN_REPARSE_POINT).
 - Liegen gebliebene Zwischendateien nach Absturz beim Start aufräumen.
 - Dateiattribute beim Ersetzen erhalten (#64).
+- #49 Rest: laufende rekursive Kopier-/Löschvorgänge bei Trennung abbrechen
+  (Abbruchprüfung in remotefs::copy_tree/remove).
 - #56 weiter: Kopplungscode im macOS-Schlüsselbund / Windows-Anmeldeinformationen,
   sobald Builds signiert sind (#41); Windows-ACL explizit setzen.
