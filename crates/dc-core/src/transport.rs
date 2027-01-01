@@ -159,8 +159,6 @@ pub fn connect_any(addrs: &[SocketAddr], timeout: Duration) -> io::Result<TcpStr
     Err(io::Error::new(last_kind, errors.join("; ")))
 }
 
-/// IPv6- und IPv4-Listener. Wo `[::]` schon beides annimmt (Linux, macOS),
-/// meldet die IPv4-Bindung „belegt“; das ist dann in Ordnung.
 /// Wie [`bind_dual`], weicht aber vom Standard-Port auf
 /// [`FALLBACK_TCP_PORTS`] aus, wenn Windows den Port sperrt oder er belegt ist.
 fn bind_with_fallback(port: u16) -> io::Result<(u16, Vec<TcpListener>)> {
@@ -191,6 +189,8 @@ fn bind_with_fallback(port: u16) -> io::Result<(u16, Vec<TcpListener>)> {
     Err(first)
 }
 
+/// IPv6- und IPv4-Listener. Wo `[::]` schon beides annimmt (Linux, macOS),
+/// meldet die IPv4-Bindung „belegt“; das ist dann in Ordnung.
 fn bind_dual(port: u16) -> io::Result<Vec<TcpListener>> {
     let mut out = Vec::new();
     let v6 = TcpListener::bind((Ipv6Addr::UNSPECIFIED, port));
