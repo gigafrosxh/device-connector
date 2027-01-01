@@ -19,6 +19,10 @@ Difficulty: **easy** (a few hours, one file), **medium** (a day, a few files),
 | [#62](https://github.com/gigafrosxh/device-connector/issues/62) Reserve WebDAV connection slots atomically | `drives/dav.rs` | easy–medium | no |
 | [#61](https://github.com/gigafrosxh/device-connector/issues/61) Graceful shutdown for the local WebDAV server | `drives/` | medium | no |
 | [#64](https://github.com/gigafrosxh/device-connector/issues/64) Keep timestamps/permissions on cross-volume move/copy | `dc-core/remotefs.rs` | medium | partly |
+| [#83](https://github.com/gigafrosxh/device-connector/issues/83) Let users rename this computer | `ui.rs`, `config.rs` | easy–medium | no |
+| [#84](https://github.com/gigafrosxh/device-connector/issues/84) Export diagnostics for bug reports | `ui.rs`, `logging.rs` | easy–medium | no |
+| [#82](https://github.com/gigafrosxh/device-connector/issues/82) Show connection latency in the menu | `link.rs`, `ui.rs` | medium | no |
+| [#81](https://github.com/gigafrosxh/device-connector/issues/81) Shortcut to switch or lock the cursor | `engine/`, `platform/` | medium–hard | Windows + Mac |
 | [#43](https://github.com/gigafrosxh/device-connector/issues/43) Start at login on macOS (menu toggle) | `platform/macos.rs`, `ui.rs` | medium | Mac |
 | [#67](https://github.com/gigafrosxh/device-connector/issues/67) Mouse stutters on the second computer: reproduce and narrow down | `dc-core/engine`, `platform/` | hard | Windows + Mac |
 
