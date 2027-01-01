@@ -1,0 +1,28 @@
+{
+  "name": "device-connector-social",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Promo video generator for Device Connector (HyperFrames). Not part of the Rust workspace.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.19" },
+  "scripts": {
+    "doctor": "node scripts/run.mjs doctor",
+    "video:generate": "node scripts/run.mjs generate",
+    "video:preview": "node scripts/run.mjs preview",
+    "video:render": "node scripts/run.mjs render",
+    "video:batch": "node scripts/run.mjs all",
+    "video:qc": "node scripts/run.mjs qc",
+    "video:zip": "node scripts/run.mjs zip"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.2.8",
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "esbuild": "^0.28.2",
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0",
+    "gsap": "^3.15.1",
+    "hyperframes": "0.10.86",
+    "three": "^0.188.0"
+  }
+}

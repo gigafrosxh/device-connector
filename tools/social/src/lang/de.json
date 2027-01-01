@@ -1,0 +1,140 @@
+{
+  "01-one-mouse": {
+    "title": "Eine Maus, zwei Computer",
+    "t": {
+      "hook": "Zwei Computer.\n*Eine Maus.*",
+      "winTitle": "Projekte",
+      "macTitle": "Notizen",
+      "today": "Heute",
+      "todo": [
+        "Maus rüberschieben",
+        "Am Mac weitertippen",
+        "Nie wieder zweite Maus"
+      ],
+      "close": "Windows und macOS.\n*Endlich verbunden.*",
+      "claim": "Kostenlos. Open Source.",
+      "demo": "Animierte Demo"
+    },
+    "captions": {
+      "tiktok": "Zwei Computer, eine Maus. Schieb den Zeiger über den Rand deines Windows-Bildschirms und er läuft auf dem Mac weiter, die Tastatur folgt. Kostenlos, Open Source, aktuell in der Alpha-Phase.",
+      "instagram": "Zwei Rechner auf einem Schreibtisch heißt meistens: zwei Mäuse und zwei Tastaturen.\n\nDevice Connector verbindet einen Windows-PC und einen Mac: Schiebst du den Zeiger über den Bildschirmrand, läuft er auf dem anderen Rechner weiter. Die Tastatur folgt dem Zeiger. Ohne Zusatzhardware und ohne Abo.\n\nDas Projekt ist kostenlos, Open Source (MIT) und noch in der Alpha-Phase. Ehrliche Rückmeldungen helfen sehr. Der Clip ist eine animierte Demo.",
+      "hashtags": "#opensource #windows #macos #schreibtischsetup #produktivität #techtok #softwaretipps #rustlang",
+      "cta": "Ausprobieren oder Code lesen: github.com/gigafrosxh/device-connector"
+    }
+  },
+  "02-copy-paste": {
+    "title": "Kopieren und einfügen",
+    "t": {
+      "hook": "Warum kannst du\ndas *eigentlich nicht?*",
+      "winTitle": "Notizen",
+      "winHead": "Mal ansehen",
+      "note": "Merkzettel",
+      "urlHint": "Suchen oder Adresse eingeben",
+      "lineB": "Kostenlos und Open Source.",
+      "copyWin": "Kopieren unter Windows",
+      "pasteMac": "Einfügen am Mac",
+      "copyMac": "Kopieren am Mac",
+      "pasteWin": "Einfügen unter Windows",
+      "close": "Eine gemeinsame\nZwischenablage.\n*Kostenlos.*",
+      "claim": "Windows und macOS.\nEine Zwischenablage.",
+      "demo": "Animierte Demo"
+    },
+    "captions": {
+      "tiktok": "Unter Windows kopieren, auf dem Mac einfügen. Und umgekehrt. Device Connector gibt beiden Rechnern eine gemeinsame Zwischenablage für Text. Kostenlos und Open Source, aktuell in der Alpha-Phase.",
+      "instagram": "Einen Link auf dem Windows-PC kopieren und auf dem Mac einfügen. Einen Satz auf dem Mac kopieren und unter Windows einfügen.\n\nDevice Connector teilt die Text-Zwischenablage in beide Richtungen, zusätzlich zu Maus und Tastatur. Ohne Cloud-Konto und ohne Abo.\n\nKostenlos, Open Source (MIT) und noch in der Alpha-Phase. Der Clip ist eine animierte Demo.",
+      "hashtags": "#opensource #copypaste #windows #macos #produktivität #techtok #softwaretipps #workflow",
+      "cta": "Auf GitHub ansehen: github.com/gigafrosxh/device-connector"
+    }
+  },
+  "03-ultimate-setup": {
+    "title": "Das ultimative Setup",
+    "t": {
+      "hook": "Dein Setup\n*kann mehr.*",
+      "files": "Dateien",
+      "notes": "Notizen",
+      "todo": "Diese Woche",
+      "clip": "Freitag wird geliefert.",
+      "typed": "Getippt auf der PC-Tastatur.",
+      "f1": "Eine Maus",
+      "f2": "Eine Tastatur",
+      "f3": "Eine Zwischenablage",
+      "f4": "Dateien rüberziehen",
+      "proto": "Prototyp",
+      "close": "Ein Setup.\nZwei Betriebs-\nsysteme.",
+      "claim": "Kostenlos. Open Source.",
+      "demo": "Animierte Demo"
+    },
+    "captions": {
+      "tiktok": "Dein Setup kann mehr. Eine Maus, eine Tastatur und eine Zwischenablage für deinen Windows-PC und deinen Mac. Dateien hinüberziehen ist in Arbeit. Kostenlos und Open Source.",
+      "instagram": "Ein Windows-PC und ein Mac auf demselben Schreibtisch, die wie ein Setup arbeiten.\n\nDevice Connector teilt eine Maus, eine Tastatur und eine Text-Zwischenablage zwischen beiden. Dateien von einem Bildschirm auf den anderen zu ziehen gibt es als Prototyp, der noch getestet wird.\n\nDas Projekt ist kostenlos, Open Source (MIT) und in der Alpha-Phase. Der Clip ist eine animierte Demo in 3D.",
+      "hashtags": "#schreibtischsetup #setup #opensource #windows #macos #produktivität #techtok #arbeitsplatz",
+      "cta": "Zum Projekt: github.com/gigafrosxh/device-connector"
+    }
+  },
+  "04-open-source": {
+    "title": "Open Source",
+    "t": {
+      "hook": "Ich entwickle gerade\ndiese *Open-Source-*\n*Software.*",
+      "files": "Dateien",
+      "notes": "Notizen",
+      "typed": "Hallo!",
+      "demo": "Animierte Demo",
+      "b1": "Eine *Maus.*",
+      "b2": "Eine *Tastatur.*",
+      "b3": "Eine *Zwischenablage.*",
+      "code": "Geschrieben in *Rust.*",
+      "c1": "Auf welcher Seite steht der andere Rechner?",
+      "c2": "An der Kante übernimmt der andere Rechner",
+      "struct": "Ein Kern.\n*Eine Tray-App.*",
+      "s1": "Protokoll, verschlüsselte Verbindung, Engine",
+      "s2": "Tray-App für Windows und macOS",
+      "s3": "Fuzz-Ziele für die Parser",
+      "s4": "Windows-Installer, macOS-DMG",
+      "gh": "MIT-Lizenz.\n*Offen für alle.*",
+      "ways": "So kannst du mitmachen",
+      "w1": "Einen Bug beheben",
+      "w2": "Unter Windows und macOS testen",
+      "w3": "Die Doku verbessern",
+      "close": "Kostenlos. Open Source.\n*Entwickle mit.*",
+      "claim": "Windows und macOS.\nEine Maus, eine Tastatur."
+    },
+    "captions": {
+      "tiktok": "Ich entwickle gerade diese Open-Source-Software: eine Maus, eine Tastatur und eine Zwischenablage für Windows und macOS. In Rust geschrieben, MIT-Lizenz, offen für Beiträge.",
+      "instagram": "Device Connector ist eine Open-Source-Software, mit der sich ein Windows-PC und ein Mac eine Maus, eine Tastatur und eine Zwischenablage teilen.\n\nGeschrieben ist sie in Rust: ein plattformunabhängiger Kern mit Protokoll, verschlüsselter Verbindung und Engine sowie eine Tray-App für Windows und macOS. Der Code im Clip stammt aus dem Repository.\n\nDie Lizenz ist MIT. Issues mit den Labels „good first issue“ und „help wanted“ sind ein guter Einstieg, und Tests auf eigener Hardware helfen genauso.",
+      "hashtags": "#opensource #rustlang #programmieren #coding #entwickler #github #windows #macos",
+      "cta": "Code lesen und mitmachen: github.com/gigafrosxh/device-connector"
+    }
+  },
+  "05-fix-this-bug": {
+    "title": "Kannst du diesen Bug beheben?",
+    "t": {
+      "hook": "Kannst du diesen\n*Bug beheben?*",
+      "drive": "Freigegebenes Laufwerk",
+      "proto": "Prototyp",
+      "locked": "kein Zugriff",
+      "demo": "Animierte Darstellung",
+      "a": "Im Ordner: 5 Einträge",
+      "b": "Über das Laufwerk: nur 4",
+      "no": "Keine Warnung.\n*Kein Fehler.*",
+      "real": "Ein echtes, *offenes Issue.*",
+      "fit": "Ohne besondere Hardware lösbar.",
+      "where": "Hier ist *die Stelle.*",
+      "n1": "Lesefehler? Der Eintrag wird übersprungen.",
+      "n2": "Keine Metadaten? Auch er fällt weg.",
+      "how": "Du bist *dran:*",
+      "f1": "Fork",
+      "f2": "Fix",
+      "f3": "Test",
+      "f4": "Pull Request",
+      "pr": "Schreib dazu, was du getestet hast.",
+      "close": "Dein erster\nOpen-Source-\n*Beitrag?*",
+      "claim": "Issue #63 ist offen.\nLeg los."
+    },
+    "captions": {
+      "tiktok": "Kannst du diesen Bug beheben? Issue #63: Ein Ordnereintrag, der sich nicht lesen lässt, verschwindet einfach aus der Liste, ohne Warnung. Offen, echt und ohne besondere Hardware lösbar.",
+      "instagram": "Du suchst einen ersten Open-Source-Beitrag in Rust?\n\nIssue #63 in Device Connector: Beim Auflisten eines freigegebenen Ordners werden Einträge, die sich nicht lesen lassen, stillschweigend übersprungen. Man sieht einen unvollständigen Ordner und bekommt keine Warnung. Ziel ist, solche Einträge zu melden, statt sie zu verstecken.\n\nDer Code liegt in crates/dc-core/src/remotefs.rs. Repository forken, Branch anlegen, Test ergänzen, Pull Request öffnen. Der Bug ist noch offen; im Clip ist nichts davon bereits behoben.",
+      "hashtags": "#opensource #rustlang #goodfirstissue #programmieren #coding #entwickler #github #bugfix",
+      "cta": "Issue #63 wartet: github.com/gigafrosxh/device-connector"
+    }
+  }
+}

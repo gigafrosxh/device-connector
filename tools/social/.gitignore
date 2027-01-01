@@ -1,0 +1,6 @@
+node_modules/
+build/
+.hyperframes/
+renders/
+*.mp4
+*.wav
