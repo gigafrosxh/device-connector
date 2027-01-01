@@ -2,11 +2,21 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [SemVer](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [0.1.0-alpha.12] – unveröffentlicht
+
+Gleiches Protokoll wie alpha.9 (v4).
 
 ### Sicherheit
 - Laufwerksfreigabe ist standardmäßig aus (#57). Einschalten über Menü → Laufwerke fragt ausdrücklich nach Zustimmung. War die Freigabe nur durch den alten Standard an (Einstellungen von vor dieser Version), wird sie beim ersten Start ausgeschaltet und die App weist einmal darauf hin. Das Einbinden der Laufwerke des anderen Rechners bleibt an.
 - Die Einstellungsdatei mit dem Kopplungscode ist unter macOS nur noch für den eigenen Benutzer lesbar (0600); ältere Dateien werden beim Start angepasst (#56). Unter Windows liegt sie in `%APPDATA%`, das schon nur für den eigenen Benutzer, SYSTEM und Administratoren zugänglich ist.
+- Laufwerke des anderen Rechners: Verknüpfungen (Symlinks, Windows-Junctions) führen nicht mehr aus einem freigegebenen Laufwerk heraus. Lesen, Schreiben, Löschen, Kopieren und Verschieben über solche Verknüpfungen werden abgelehnt (#45).
+- Beim Kopieren von Ordnern werden darin enthaltene Verknüpfungen nicht mehr verfolgt, sondern als Verknüpfung nachgebildet; unter Windows wird das Kopieren dann abgelehnt (#48).
+
+### Behoben
+- macOS: Die Laufwerke des PCs ließen sich nicht einbinden („Einbinden fehlgeschlagen (NetFS -6600)“). NetFS lehnt Einbindungen von 127.0.0.1 ab, solange man es nicht ausdrücklich erlaubt (`AllowLoopback`); es kam nur eine OPTIONS-Anfrage an (#44). NetFS meldet sich jetzt als Gast an. Klappt es trotzdem nicht, bindet die App die Laufwerke direkt mit `mount_webdav` ein, unter `~/Library/Application Support/…/Laufwerke/<Name>`.
+- Windows „Fehler 10013“ (Zugriff auf Socket unzulässig): Beim Verbinden steht jetzt eine verständliche Meldung im Menü (Firewall, Virenschutz oder VPN sperrt das Heimnetz). Kann der wartende Rechner Port 47812 nicht öffnen (von Hyper-V/WSL/Docker reserviert oder belegt), weicht er auf 47820, 47830 oder 47840 aus; wer ohne Port verbindet, probiert diese Ports automatisch mit.
+- Hochladen über das Netzlaufwerk schreibt erst in eine Zwischendatei und ersetzt die Zieldatei erst nach dem letzten Block. Ein abgebrochener Upload lässt die alte Datei unverändert (#46).
+- Verschieben/Kopieren mit Überschreiben löscht das alte Ziel nicht mehr vorab. Scheitert der Vorgang, bleibt es erhalten (#47).
 
 ## [0.1.0-alpha.11] – unveröffentlicht
 

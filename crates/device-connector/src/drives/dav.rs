@@ -1153,27 +1153,71 @@ fn put(b: &dyn Backend, body: &mut Body, vp: &str) -> io::Result<Response> {
         Err(e) if e.kind == FsErrorKind::NotFound => false,
         Err(e) => return Ok(Response::error(&e)),
     };
+    // Erst in eine Zwischendatei daneben schreiben und sie nach dem letzten
+    // bestätigten Block an die Stelle des Ziels setzen: Ein abgebrochener
+    // Upload lässt die alte Datei unverändert (#46).
+    let stage = staging_path(vp);
+    let result = put_into(b, body, &stage);
+    let result = match result {
+        Ok(None) => match call(
+            b,
+            FsOp::Rename {
+                from: stage.clone(),
+                to: vp.into(),
+                overwrite: true,
+            },
+        ) {
+            Ok(_) => Ok(None),
+            Err(e) => Ok(Some(e)),
+        },
+        other => other,
+    };
+    if !matches!(result, Ok(None)) {
+        let _ = call(b, FsOp::Remove { path: stage });
+    }
+    Ok(match result? {
+        Some(e) if e.kind == FsErrorKind::NotFound => Response::text(409, "Elternordner fehlt"),
+        Some(e) => {
+            log::warn!("Schreiben nach {vp} fehlgeschlagen: {e}");
+            Response::error(&e)
+        }
+        None if existed => Response::new(204),
+        None => Response::new(201),
+    })
+}
+
+/// Zwischendatei im selben Ordner wie `vp`, damit das Einsetzen ein
+/// einfaches Umbenennen bleibt.
+fn staging_path(vp: &str) -> String {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static N: AtomicU32 = AtomicU32::new(0);
+    let (dir, name) = vp.rsplit_once('/').unwrap_or(("", vp));
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.subsec_nanos())
+        .unwrap_or(0);
+    let n = N.fetch_add(1, Ordering::Relaxed);
+    format!("{dir}/.{name}.dc-upload-{nanos:x}{n:x}")
+}
+
+/// Rumpf nach `path` schreiben. `Ok(Some(e))`: Der andere Rechner hat einen
+/// Block abgelehnt (der Rumpf wurde trotzdem zu Ende gelesen).
+fn put_into(b: &dyn Backend, body: &mut Body, path: &str) -> io::Result<Option<FsError>> {
     let mut buf = vec![0u8; MAX_IO as usize];
     let n = body.fill(&mut buf)?;
     // Erster Block legt die Datei an (auch wenn sie leer bleibt).
     let first = call(
         b,
         FsOp::Write {
-            path: vp.into(),
+            path: path.into(),
             offset: 0,
             data: buf[..n].to_vec(),
             truncate: true,
         },
     );
-    if let Err(e) = first {
-        return Ok(match e.kind {
-            FsErrorKind::NotFound => Response::text(409, "Elternordner fehlt"),
-            _ => Response::error(&e),
-        });
-    }
+    let mut failed = first.err();
     let mut offset = n as u64;
     let mut inflight: VecDeque<Receiver<FsResult>> = VecDeque::new();
-    let mut failed: Option<FsError> = None;
     loop {
         let n = body.fill(&mut buf)?;
         if n == 0 {
@@ -1181,7 +1225,7 @@ fn put(b: &dyn Backend, body: &mut Body, vp: &str) -> io::Result<Response> {
         }
         if failed.is_none() {
             inflight.push_back(b.submit(FsOp::Write {
-                path: vp.into(),
+                path: path.into(),
                 offset,
                 data: buf[..n].to_vec(),
                 truncate: false,
@@ -1200,14 +1244,7 @@ fn put(b: &dyn Backend, body: &mut Body, vp: &str) -> io::Result<Response> {
             failed.get_or_insert(e);
         }
     }
-    Ok(match failed {
-        Some(e) => {
-            log::warn!("Schreiben nach {vp} fehlgeschlagen: {e}");
-            Response::error(&e)
-        }
-        None if existed => Response::new(204),
-        None => Response::new(201),
-    })
+    Ok(failed)
 }
 
 fn move_copy(ctx: &Ctx, req: &Request, from: &str) -> Response {
@@ -1659,6 +1696,50 @@ mod tests {
         );
         assert_eq!(st, 204);
         assert!(!d.join("vol/neu.bin").exists());
+    }
+
+    /// Verzeichnis ohne Zwischendateien von Uploads?
+    fn no_staging_left(dir: &std::path::Path) {
+        for e in std::fs::read_dir(dir).unwrap() {
+            let n = e.unwrap().file_name().to_string_lossy().into_owned();
+            assert!(!n.contains(".dc-upload-"), "Rest: {n}");
+        }
+    }
+
+    #[test]
+    fn put_replaces_existing_file_completely() {
+        let (d, srv) = setup("putrepl");
+        let b = base(&srv);
+        let (st, _, _) = http(
+            &srv,
+            &format!("PUT {b}/Macintosh%20HD/Gr%C3%BC%C3%9Fe.txt HTTP/1.1\r\nContent-Length: 3\r\nConnection: close\r\n\r\n"),
+            b"neu",
+        );
+        assert_eq!(st, 204);
+        assert_eq!(std::fs::read(d.join("vol/Grüße.txt")).unwrap(), b"neu");
+        no_staging_left(&d.join("vol"));
+    }
+
+    #[test]
+    fn aborted_put_keeps_original_file() {
+        // #46: Bricht der Upload ab, bleibt die alte Datei unverändert.
+        let (d, srv) = setup("putabort");
+        let b = base(&srv);
+        let mut s = TcpStream::connect(("127.0.0.1", srv.port)).unwrap();
+        s.write_all(
+            format!("PUT {b}/Macintosh%20HD/Gr%C3%BC%C3%9Fe.txt HTTP/1.1\r\nContent-Length: 100000\r\n\r\n")
+                .as_bytes(),
+        )
+        .unwrap();
+        s.write_all(&[7u8; 40_000]).unwrap();
+        s.shutdown(Shutdown::Write).unwrap();
+        let mut out = Vec::new();
+        let _ = s.read_to_end(&mut out);
+        assert_eq!(
+            std::fs::read(d.join("vol/Grüße.txt")).unwrap(),
+            b"Hallo vom Mac"
+        );
+        no_staging_left(&d.join("vol"));
     }
 
     #[test]
